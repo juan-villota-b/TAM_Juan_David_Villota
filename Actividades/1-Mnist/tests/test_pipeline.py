@@ -127,6 +127,28 @@ def test_http_serves_both_models() -> None:
 
 
 @TRAINED
+def test_http_predict_includes_conv_visuals() -> None:
+    from mnist_app.app import create_app
+
+    client = create_app().test_client()
+
+    buffer = io.BytesIO()
+    _digit_image().save(buffer, format="PNG")
+    buffer.seek(0)
+
+    response = client.post(
+        "/predict",
+        data={"image": (buffer, "digit.png")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    for key in ("conv1_maps_png", "conv1_filters_png"):
+        assert payload[key].startswith("data:image/png;base64,")
+
+
+@TRAINED
 def test_http_predict_rejects_missing_file() -> None:
     from mnist_app.app import create_app
 

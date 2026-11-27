@@ -17,6 +17,7 @@ from PIL import Image, UnidentifiedImageError
 from mnist_app.model import load_models
 from mnist_app.predict import architecture_label, png_data_url, predict_array
 from mnist_app.preprocess import EmptyImageError, preprocess_image
+from mnist_app.visuals import conv1_maps, conv_submodel, filters_grid, maps_grid
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 40_000_000
@@ -30,6 +31,11 @@ def create_app(model_paths: dict[str, Path] | None = None) -> Flask:
 
     models = load_models(model_paths)
     app.config["MNIST_MODELS"] = models
+
+    # The first-convolution view is built once: the submodel shares the weights
+    # of the loaded CNN, and the kernels never change after training.
+    app.config["CONV_SUBMODEL"] = conv_submodel(models["conv"])
+    app.config["CONV_FILTERS_PNG"] = png_data_url(filters_grid(models["conv"]))
 
     @app.get("/")
     def index():
@@ -69,6 +75,10 @@ def create_app(model_paths: dict[str, Path] | None = None) -> Flask:
         payload = {"processed_png": png_data_url(processed)}
         for key, model in models.items():
             payload[key] = predict_array(model, processed).as_dict()
+
+        maps = conv1_maps(app.config["CONV_SUBMODEL"], processed)
+        payload["conv1_maps_png"] = png_data_url(maps_grid(maps))
+        payload["conv1_filters_png"] = app.config["CONV_FILTERS_PNG"]
         return jsonify(payload)
 
     @app.errorhandler(413)

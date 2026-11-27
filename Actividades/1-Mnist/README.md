@@ -42,8 +42,10 @@ pip install -r requirements.txt
 La URL se abre en el navegador; la imagen se arrastra (o se pega con `Ctrl+V`) y
 se cambia de pestaña para comparar la red densa con la convolucional. Cada panel
 muestra la predicción, la confianza, la distribución completa y la imagen de
-28×28 que entra a los modelos. Los artefactos ya están en `models/`, así que no
-hace falta entrenar nada para usar la aplicación.
+28×28 que entra a los modelos. En la pestaña convolucional se agregan los 32
+filtros de 3×3 que aprendió la primera convolución y sus 32 mapas de activación
+para la imagen cargada. Los artefactos ya están en `models/`, así que no hace
+falta entrenar nada para usar la aplicación.
 
 ### Opciones del servidor
 
@@ -151,6 +153,7 @@ uv run mnist-predict ruta/a/digito.png --model conv   # convolucional
 │   ├── data.py             MNIST (acepta un .npz local para correr offline)
 │   ├── preprocess.py       Imagen → 28×28 tipo MNIST
 │   ├── predict.py          Inferencia (MLP o CNN) + CLI
+│   ├── visuals.py          Filtros y mapas de activación de la 1ª convolución
 │   ├── train.py            Entrenamiento local/Kaggle (punto de entrada único)
 │   ├── kaggle.py           Dataset versionado + kernel por modelo
 │   ├── app.py              Servidor Flask
@@ -191,7 +194,8 @@ uv run pytest
 
 Cubren el preprocesado (transparencia, fondo oscuro, imagen vacía), las dos
 arquitecturas, la inferencia con entrada `784` y `28×28×1`, la carga offline del
-`.npz`, el endpoint con ambos modelos y la metadata del kernel de Kaggle.
+`.npz`, el endpoint con ambos modelos, los filtros y mapas de activación de la
+primera convolución y la metadata del kernel de Kaggle.
 
 ## Problemas comunes
 

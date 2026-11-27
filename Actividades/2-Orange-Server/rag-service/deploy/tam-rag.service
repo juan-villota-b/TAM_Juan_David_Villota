@@ -1,0 +1,18 @@
+[Unit]
+Description=tam-rag · agente RAG para TAM Labs
+Documentation=file:%h/Documentos/Semestre_VIII/TAM/Curso_2026/Actividades/2-Orange-Server/rag-service/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Documentos/Semestre_VIII/TAM/Curso_2026/Actividades/2-Orange-Server/rag-service
+Environment=PYTHONUNBUFFERED=1
+Environment=RAG_DATA_DIR=%h/Documentos/Semestre_VIII/TAM/Curso_2026/Actividades/2-Orange-Server/rag-service/data
+EnvironmentFile=-%h/Documentos/Semestre_VIII/TAM/Curso_2026/Actividades/2-Orange-Server/rag-service/.env
+ExecStart=%h/Documentos/Semestre_VIII/TAM/Curso_2026/Actividades/2-Orange-Server/rag-service/.venv/bin/tam-rag --host <pc-tailnet-ip> --port 8010
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

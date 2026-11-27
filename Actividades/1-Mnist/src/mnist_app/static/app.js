@@ -6,6 +6,8 @@
   const result = document.getElementById("result");
   const originalEl = document.getElementById("original");
   const processedEl = document.getElementById("processed");
+  const convMapsEl = document.getElementById("conv1-maps");
+  const convFiltersEl = document.getElementById("conv1-filters");
   const resetButton = document.getElementById("reset");
   const tabs = Array.from(document.querySelectorAll("[role='tab']"));
 
@@ -92,6 +94,8 @@
     objectUrl = URL.createObjectURL(file);
     originalEl.src = objectUrl;
     processedEl.src = payload.processed_png;
+    if (payload.conv1_maps_png) convMapsEl.src = payload.conv1_maps_png;
+    if (payload.conv1_filters_png) convFiltersEl.src = payload.conv1_filters_png;
 
     Object.entries(views).forEach(([model, view]) => {
       if (payload[model]) renderModel(view, payload[model]);
@@ -185,6 +189,8 @@
     }
     originalEl.removeAttribute("src");
     processedEl.removeAttribute("src");
+    convMapsEl.removeAttribute("src");
+    convFiltersEl.removeAttribute("src");
     Object.values(views).forEach((view) => {
       view.digit.textContent = "–";
       view.conf.textContent = "–";

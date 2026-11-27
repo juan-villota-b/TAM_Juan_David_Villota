@@ -1,0 +1,19 @@
+# Secretos y configuración local
+rag.env
+db.env
+.env
+.env.*
+
+# Volúmenes y datos de ejecución
+data/
+pgdata/
+backups/
+*.dump
+
+# Artefactos de build y entornos
+tam-labs
+tam-labs-arm64
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

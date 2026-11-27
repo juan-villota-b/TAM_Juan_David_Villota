@@ -33,5 +33,6 @@ Thumbs.db
 # Metadatos de herramientas e instrucciones locales
 .atl/
 AGENTS.md
+odd/
 .vscode/
 .idea/

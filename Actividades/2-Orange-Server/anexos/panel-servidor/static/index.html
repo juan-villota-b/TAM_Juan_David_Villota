@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Pi 4A Server Status</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="ident">
+    <div class="mark">Orange Pi 4A <em>server status</em></div>
+    <div class="sub" id="ident-sub">—</div>
+  </div>
+  <div class="statusline">
+    <span class="live"><i id="dot"></i><span id="live-label">conectando</span></span>
+    <span class="sep"></span>
+    <span id="hostname">—</span>
+    <span class="sep"></span>
+    <span id="clock">--:--:--</span>
+  </div>
+</header>
+
+<section class="bus">
+  <div class="inst">
+    <div class="k">CPU <span class="kunit">8 núcleos</span></div>
+    <div class="v"><span id="i-cpu">—</span><small>%</small></div>
+    <div class="s" id="i-cpu-sub">—</div>
+  </div>
+  <div class="inst">
+    <div class="k">Memoria</div>
+    <div class="v"><span id="i-mem">—</span><small>%</small></div>
+    <div class="s" id="i-mem-sub">—</div>
+  </div>
+  <div class="inst">
+    <div class="k">Térmica</div>
+    <div class="v"><span id="i-temp">—</span><small>°C</small></div>
+    <div class="s" id="i-temp-sub">—</div>
+  </div>
+  <div class="inst">
+    <div class="k">Enlace</div>
+    <div class="v"><span id="i-link">—</span><small id="i-link-unit">dBm</small></div>
+    <div class="s" id="i-link-sub">—</div>
+  </div>
+</section>
+
+<main>
+
+  <section class="block span4">
+    <h2>CPU <span class="meta" id="cpu-gov"></span></h2>
+    <div class="cores" id="cores"></div>
+    <div class="kv"><span>frecuencia</span><b id="cpu-freq">—</b></div>
+    <div class="kv"><span>load 1 / 5 / 15</span><b id="cpu-load">—</b></div>
+    <canvas id="cpu-spark" height="44"></canvas>
+  </section>
+
+  <section class="block span4">
+    <h2>Memoria</h2>
+    <div class="meter"><div id="mem-bar"></div></div>
+    <div class="kv"><span>en uso</span><b id="mem-used">—</b></div>
+    <div class="kv"><span>disponible</span><b id="mem-avail">—</b></div>
+    <div class="kv"><span>buffers / cache</span><b id="mem-bc">—</b></div>
+    <div class="meter swap"><div id="swap-bar"></div></div>
+    <div class="kv"><span>swap zram</span><b id="swap-used">—</b></div>
+  </section>
+
+  <section class="block span4">
+    <h2>Almacenamiento</h2>
+    <div id="fs-list"></div>
+    <div class="kv"><span>I/O lectura</span><b id="disk-r">—</b></div>
+    <div class="kv"><span>I/O escritura</span><b id="disk-w">—</b></div>
+  </section>
+
+  <section class="block span6">
+    <h2>Procesos <span class="meta">cpu = % de 1 núcleo · <span id="procs-meta"></span></span></h2>
+    <div class="tabs">
+      <button type="button" data-tab="cpu" class="on">por CPU</button>
+      <button type="button" data-tab="mem">por memoria</button>
+    </div>
+    <table class="tbl" id="proc-table">
+      <thead><tr><th class="num">pid</th><th>usuario</th><th>proceso</th><th class="num">cpu</th><th class="num">rss</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="block span6">
+    <h2>Red</h2>
+    <div class="kv"><span>WiFi</span><b id="wifi">—</b></div>
+    <div class="signal"><div id="sig-bar"></div></div>
+    <div class="kv"><span>gateway / internet</span><b id="lat">—</b></div>
+    <canvas id="lat-spark" height="40"></canvas>
+    <table class="tbl" id="iface-table"></table>
+  </section>
+
+  <section class="block span6">
+    <h2>Sensores y energía</h2>
+    <div class="chips" id="temps"></div>
+    <div class="kv"><span>PMIC AXP2202</span><b id="pmic">—</b></div>
+    <div class="kv"><span>rails (setpoint)</span><b></b></div>
+    <div class="rails" id="rails"></div>
+  </section>
+
+  <section class="block span6">
+    <h2>Servicios y contenedores</h2>
+    <div class="kv"><span>servicios activos</span><b id="svc">—</b></div>
+    <div class="kv"><span>unidades fallidas</span><b id="svc-failed">—</b></div>
+    <div id="docker" class="docker"></div>
+  </section>
+
+  <section class="block span6">
+    <h2>Sesiones</h2>
+    <div class="kv"><span>SSH establecidas</span><b id="ssh">—</b></div>
+    <table class="tbl" id="sess-table"></table>
+    <h2 class="mt">Actualizaciones</h2>
+    <div class="kv"><span>paquetes pendientes</span><b id="upd">—</b></div>
+    <div class="sub" id="upd-list"></div>
+  </section>
+
+  <section class="block span6">
+    <h2>Periféricos</h2>
+    <div class="kv"><span>Tailscale</span><b id="ts">—</b></div>
+    <div class="peers" id="peers"></div>
+    <h2 class="mt">USB</h2>
+    <ul class="usb" id="usb"></ul>
+    <h2 class="mt">Bloques</h2>
+    <table class="tbl" id="block-table"></table>
+  </section>
+
+</main>
+
+<footer>
+  <span>orangepi-status · binario Go · telemetría gzip → DecompressionStream</span>
+  <span id="foot-update">esperando datos</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

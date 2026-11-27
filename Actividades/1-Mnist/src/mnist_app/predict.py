@@ -50,14 +50,18 @@ def architecture_label(model) -> str:
     return f"MLP {shape[1] if len(shape) > 1 else '?'}"
 
 
-def predict_array(model, image_28x28: np.ndarray) -> Prediction:
-    """Classify a preprocessed uint8 (28, 28) image with an MLP or a CNN."""
+def model_input(model, image_28x28: np.ndarray) -> np.ndarray:
+    """Batch for ``model`` (flat 784 or 28x28x1), scaled like training."""
     if len(input_shape(model)) == 4:
         batch = image_28x28[np.newaxis, ..., np.newaxis]
     else:
         batch = image_28x28.reshape(1, -1)
+    return batch.astype("float32") / 255.0
 
-    probabilities = model.predict(batch.astype("float32") / 255.0, verbose=0)[0]
+
+def predict_array(model, image_28x28: np.ndarray) -> Prediction:
+    """Classify a preprocessed uint8 (28, 28) image with an MLP or a CNN."""
+    probabilities = model.predict(model_input(model, image_28x28), verbose=0)[0]
     digit = int(np.argmax(probabilities))
     return Prediction(
         digit=digit,
@@ -66,10 +70,12 @@ def predict_array(model, image_28x28: np.ndarray) -> Prediction:
     )
 
 
-def png_data_url(image_28x28: np.ndarray) -> str:
-    """Encode the processed 28x28 array as a PNG data URL for the browser."""
+def png_data_url(image) -> str:
+    """Encode a 28x28 array or a PIL image as a PNG data URL for the browser."""
+    if isinstance(image, np.ndarray):
+        image = Image.fromarray(image)
     buffer = io.BytesIO()
-    Image.fromarray(image_28x28).save(buffer, format="PNG")
+    image.save(buffer, format="PNG")
     encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
     return f"data:image/png;base64,{encoded}"
 
