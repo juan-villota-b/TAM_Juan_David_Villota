@@ -410,15 +410,22 @@ func (a *app) handleForecast(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Serie desconocida.")
 		return
 	}
+	// Recursive mode only needs one step from the network at a time. Keep the
+	// native horizon so the pretrained weights remain available for a long
+	// rollout; the requested recursive horizon is applied by ForecastRecursive.
+	windowHorizon := req.Horizon
+	if req.Mode == "recursive" {
+		windowHorizon = ds.Horizon
+	}
 	if ds.Synthetic {
 		params := parseParams(r, ds.Defaults)
 		if req.Params != nil {
 			params = sanitize(*req.Params, ds.Defaults)
 		}
-		ds = ds.WithWindow(req.Window, req.Horizon)
+		ds = ds.WithWindow(req.Window, windowHorizon)
 		ds.Generate(params)
 	} else {
-		ds = ds.WithWindow(req.Window, req.Horizon)
+		ds = ds.WithWindow(req.Window, windowHorizon)
 	}
 	var forecast *series.Forecast
 	var err error
