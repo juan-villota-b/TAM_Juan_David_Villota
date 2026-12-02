@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modelos · TAM Labs</title>
   <meta name="description" content="Mapa técnico del laboratorio: qué modelo hay detrás de cada pestaña, cómo se entrenó, cómo se exportó y dónde se ejecuta.">
-  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="stylesheet" href="static/app.css?v=1.6.2">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -66,7 +66,7 @@
               </tr>
               <tr>
                 <td><a href="series">Series</a></td>
-                <td>DNN, RNN, LSTM, GRU, ridge, armónico, estacional e ingenuo</td>
+                <td>DNN, RNN, LSTM, GRU, ridge y armónico</td>
                 <td>Pronóstico directo y recursivo, comparación con origen móvil y efecto de la ventana.</td>
                 <td>Redes: Go con pesos embebidos. Ridge y armónico: se reajustan en Go en cada origen.</td>
               </tr>
@@ -219,7 +219,7 @@
 
       <section class="section">
         <div class="section-head">
-          <h2>Series: cuatro redes, tres clásicos y un oráculo</h2>
+          <h2>Series: cuatro redes, un clásico y un oráculo</h2>
           <p>El mismo protocolo para todos: ventana, normalización, horizonte y orígenes de prueba.</p>
         </div>
         <div class="table-wrap">
@@ -264,18 +264,6 @@
                 <td>Cuatro coeficientes por mínimos cuadrados; recibe el período</td>
                 <td>Cualquier W; es un oráculo del período.</td>
               </tr>
-              <tr>
-                <td>Estacional ingenuo</td>
-                <td>—</td>
-                <td>Repite el valor del ciclo anterior; recibe el período</td>
-                <td>Series con período conocido.</td>
-              </tr>
-              <tr>
-                <td>Ingenuo</td>
-                <td>—</td>
-                <td>Repite el último valor</td>
-                <td>Siempre.</td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -296,11 +284,12 @@
           </p>
           <p>
             <strong>La comparación.</strong> El backtest recorre los mismos orígenes para
-            todos, mide MAE, RMSE y MASE contra el objetivo, y añade skill frente al ingenuo,
-            MAE contra la observación, el cociente error/σ, la latencia y las épocas. La tabla
-            separa preentrenadas, reajustadas, oráculos y baselines: el armónico y el
-            estacional reciben el período, el ridge se reajusta en cada origen y las redes
-            solo ven la ventana.
+            todos, mide MAE, RMSE y MASE contra el objetivo, y añade skill frente a la
+            persistencia (repetir el último valor), MAE contra la observación, el cociente
+            error/σ, la latencia y las épocas. La tabla separa preentrenadas, reajustadas y
+            oráculos: el armónico recibe el período, el ridge se reajusta en cada origen y
+            las redes solo ven la ventana. La persistencia no se muestra como modelo: es la
+            referencia interna de MASE y skill.
           </p>
           <p>
             Con la ventana por defecto de 64, las redes de la sintética quedan en
@@ -425,13 +414,13 @@
               </tr>
               <tr>
                 <td>MASE</td>
-                <td>MAE dividido por el MAE del ingenuo.</td>
-                <td>Menos de 1 gana al ingenuo; es comparable entre escalas.</td>
+                <td>MAE dividido por el MAE de la persistencia (repetir el último valor).</td>
+                <td>Menos de 1 gana a la persistencia; es comparable entre escalas.</td>
               </tr>
               <tr>
                 <td>Skill</td>
                 <td>1 − MASE, en porcentaje.</td>
-                <td>Positivo mejora al ingenuo; negativo empeora.</td>
+                <td>Positivo mejora a la persistencia; negativo empeora.</td>
               </tr>
               <tr>
                 <td>Error/σ</td>
@@ -454,8 +443,8 @@
         <div class="note">
           <strong>Comparaciones justas.</strong> El MAE offline de las series se mide sobre
           una familia de cosenos; el de la página, sobre la señal y la ventana elegidas. No
-          son el mismo número. El armónico y el estacional reciben el período; el ridge se
-          reajusta en cada origen; las redes solo ven la ventana. La tabla de
+          son el mismo número. El armónico recibe el período; el ridge se reajusta en cada
+          origen; las redes solo ven la ventana. La tabla de
           <a href="series">/series</a> los separa por grupo para no mezclar información.
         </div>
       </section>
@@ -508,7 +497,7 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.6.1"></script>
-  <script src="static/modelos.js?v=1.6.1"></script>
+  <script src="static/shared.js?v=1.6.2"></script>
+  <script src="static/modelos.js?v=1.6.2"></script>
 </body>
 </html>

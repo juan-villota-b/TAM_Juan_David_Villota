@@ -335,29 +335,6 @@ func TestForecastRecursiveLimits(t *testing.T) {
 	}
 }
 
-func TestSeasonalRecursion(t *testing.T) {
-	values := make([]float64, 80)
-	for i := range values {
-		values[i] = float64(i)
-	}
-	ds := &Dataset{Period: 12, Window: 4, Horizon: 6, Values: values}
-	engine := NewEngine(&Catalog{})
-	got := engine.recursivePath(ds, "seasonal", 20, 30)
-	if len(got) != 30 {
-		t.Fatalf("length: %d", len(got))
-	}
-	for d := 0; d < 12; d++ {
-		if want := values[9+d]; got[d] != want { // 20+1+d-12
-			t.Fatalf("step %d: got %v want %v", d, got[d], want)
-		}
-	}
-	for d := 12; d < 30; d++ {
-		if got[d] != got[d-12] {
-			t.Fatalf("step %d should repeat step %d: %v vs %v", d, d-12, got[d], got[d-12])
-		}
-	}
-}
-
 func TestBacktestIncludesHarmonic(t *testing.T) {
 	ds := testDataset(240, 120, 16, 8, 24)
 	engine := NewEngine(&Catalog{})

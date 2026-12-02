@@ -141,13 +141,12 @@ la placa, la convolucional completa tarda 14 ms.
 ## Series de tiempo
 
 Dos series reales y una sintética. Cada una entrena cuatro arquitecturas con la
-misma ventana, normalización y horizonte; en cada origen compiten además los
-baselines:
+misma ventana, normalización y horizonte; en cada origen compiten además el ridge
+y el armónico. La persistencia (repetir el último valor) se usa solo como
+referencia interna de MASE/skill:
 
 | Modelo | Entrada | Entrenamiento |
 | --- | --- | --- |
-| Ingenuo | — | repite el último valor |
-| Estacional ingenuo | — | repite el valor del ciclo anterior (365 o 12 pasos) |
 | Lineal (ridge) | últimos W rezagos | se reajusta en cada origen, hasta 730 observaciones |
 | Armónico | índice `t` | 4 coeficientes por mínimos cuadrados en cada origen |
 | DNN | ventana W | preentrenado fuera del servidor |
@@ -180,8 +179,7 @@ valor. La sintética trae variantes preentrenadas para ventanas de 16, 32 y 64
 puntos con horizonte 16; la variante por defecto es 64 y el servidor selecciona
 la que coincide con el ancho pedido. La ventana se puede mover de 8 a 64 puntos;
 en un ancho sin variante, o con un horizonte mayor que 16, las redes se ocultan
-y quedan el ridge, el armónico, el estacional y el ingenuo, que se reajustan en
-cada origen.
+y quedan el ridge y el armónico, que se reajustan en cada origen.
 
 El backtest recorre 96 orígenes como máximo (99 en temperatura, 32 en pasajeros,
 116 en la sintética), guarda el error por paso y calcula la banda del 80 % con la
@@ -193,8 +191,7 @@ completo (12, 14 o 16) y usa el backtest para la banda. `recursive` pide un paso
 a la vez, desplaza la ventana con la predicción y permite hasta 400 pasos; la
 respuesta no lleva banda y el frontend dibuja el error absoluto contra el futuro
 conocido. El armónico se evalúa en cada `t` sin realimentarse; el ridge usa su
-coeficiente a un paso y el estacional repite el ciclo usando predicciones cuando
-ya no hay observaciones. Los pronósticos recursivos se cachean por serie,
+coeficiente a un paso. Los pronósticos recursivos se cachean por serie,
 variante, origen y horizonte.
 
 ## Regresión
@@ -216,7 +213,7 @@ tiempo de entrenamiento. El barrido de learning rate entrena tres veces con
 ## Contenedor
 
 ```
-imagen        tam-labs:1.6.1 · ~10 MB
+imagen        tam-labs:1.6.2 · ~10 MB
 usuario       65532:65532
 rootfs        read-only
 capabilities  todas eliminadas

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Series de tiempo · TAM Labs</title>
   <meta name="description" content="Ventanas móviles, pronóstico a varios pasos y comparación de modelos sobre series reales.">
-  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="stylesheet" href="static/app.css?v=1.6.2">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -110,7 +110,7 @@
             La coseno limpia es el objetivo; los puntos son la observación con ruido.
             Las redes tienen variantes preentrenadas para
             <span id="w-synth">16, 32 y 64</span> puntos; con otra ventana se ocultan y
-            quedan el ridge, el armónico y los baselines, que se reajustan en cada origen.
+            quedan el ridge y el armónico, que se reajustan en cada origen.
           </p>
         </div>
 
@@ -250,14 +250,15 @@
             red profunda. Si el período está mal, el ajuste se rompe.
           </p>
           <p>
-            <strong>Baselines:</strong> el ingenuo repite el último valor; el estacional repite
-            el mismo punto del ciclo anterior. Si una red no les gana, no aprendió nada útil.
+            <strong>Referencia de persistencia.</strong> Para calcular MASE y skill se usa
+            una predicción que repite el último valor observado. No se muestra como modelo:
+            es solo la referencia interna de esas dos métricas.
           </p>
           <p>
-            <strong>Cómo leer la comparación.</strong> El armónico y el estacional reciben
-            el período verdadero: son oráculos, no modelos que lo descubren. El ridge se
-            reajusta en cada origen con más historia que la ventana. Las redes solo ven la
-            ventana. Por eso la tabla los separa por grupo.
+            <strong>Cómo leer la comparación.</strong> El armónico recibe el período
+            verdadero: es un oráculo, no un modelo que lo descubre. El ridge se reajusta en
+            cada origen con más historia que la ventana. Las redes solo ven la ventana. Por
+            eso la tabla los separa por grupo.
           </p>
         </div>
         <dl class="kv" id="dataset-meta"></dl>
@@ -272,7 +273,7 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.6.1"></script>
-  <script src="static/series.js?v=1.6.1"></script>
+  <script src="static/shared.js?v=1.6.2"></script>
+  <script src="static/series.js?v=1.6.2"></script>
 </body>
 </html>

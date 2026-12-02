@@ -99,13 +99,14 @@ no un benchmark en frío.
 ## Series de tiempo
 
 Cada serie entrena cuatro arquitecturas con la misma ventana, normalización y
-horizonte, y compite contra un armónico y tres baselines. El backtest recorre
+horizonte, y compite contra un armónico y el ridge. La persistencia (repetir el
+último valor) se usa solo como referencia interna de MASE/skill. El backtest recorre
 orígenes de la región de prueba; el MAE está en las unidades de cada serie. Los
 números salen de `GET /api/series/backtest` sobre el binario actual.
 
 **Temperatura mínima diaria — 99 orígenes, 14 pasos:**
 
-| Modelo | MAE | RMSE | Skill vs ingenuo |
+| Modelo | MAE | RMSE | Skill vs persistencia |
 | --- | --- | --- | --- |
 | Armónico (4 par.) | **2,10 °C** | 2,69 | 23,5 % |
 | GRU | 2,15 °C | 2,78 | 22,0 % |
@@ -113,12 +114,10 @@ números salen de `GET /api/series/backtest` sobre el binario actual.
 | LSTM | 2,16 °C | 2,78 | 21,5 % |
 | RNN | 2,16 °C | 2,79 | 21,4 % |
 | Lineal (ridge) | 2,21 °C | 2,83 | 19,8 % |
-| Ingenuo | 2,75 °C | 3,49 | — |
-| Estacional ingenuo | 3,06 °C | 3,86 | −11,2 % |
 
 **Pasajeros aéreos mensuales — 32 orígenes, 12 pasos:**
 
-| Modelo | MAE | RMSE | Skill vs ingenuo |
+| Modelo | MAE | RMSE | Skill vs persistencia |
 | --- | --- | --- | --- |
 | Lineal (ridge) | **19,8** | 24,9 | 72,9 % |
 | RNN | 24,7 | 30,6 | 66,2 % |
@@ -126,12 +125,10 @@ números salen de `GET /api/series/backtest` sobre el binario actual.
 | GRU | 31,1 | 36,7 | 57,4 % |
 | DNN | 33,2 | 40,0 | 54,5 % |
 | Armónico (4 par.) | 34,6 | 48,2 | 52,6 % |
-| Estacional ingenuo | 35,2 | 41,3 | 51,8 % |
-| Ingenuo | 73,1 | 93,0 | — |
 
 **Sintética — 116 orígenes, 16 pasos, ventana 64, coseno por defecto (2·cos(2πt/48)+2,5, ruido 0,15) y objetivo limpio:**
 
-| Modelo | MAE limpia | RMSE | MAE observación | Error/σ | Skill vs ingenuo |
+| Modelo | MAE limpia | RMSE | MAE observación | Error/σ | Skill vs persistencia |
 | --- | --- | --- | --- | --- | --- |
 | Armónico (4 par.) | **0,012** | 0,015 | 0,114 | 0,08 | 99,1 % |
 | Lineal (ridge) | 0,050 | 0,063 | 0,123 | 0,33 | 96,1 % |
@@ -139,7 +136,6 @@ números salen de `GET /api/series/backtest` sobre el binario actual.
 | LSTM | 0,113 | 0,149 | 0,160 | 0,76 | 91,1 % |
 | DNN | 0,115 | 0,144 | 0,162 | 0,76 | 91,0 % |
 | RNN | 0,151 | 0,194 | 0,184 | 1,00 | 88,2 % |
-| Ingenuo | 1,273 | 1,581 | 1,277 | 8,49 | — |
 
 En pasajeros la red densa pierde porque la serie crece y el modelo preentrenado
 no extrapola la tendencia; la RNN es la mejor red, pero el lineal reajustado
@@ -159,9 +155,7 @@ por defecto de 64 puntos.
 | Modelo | MAE | Error final |
 | --- | --- | --- |
 | Armónico | **1,93 °C** | 0,03 °C |
-| Estacional ingenuo | 2,86 °C | 2,70 °C |
 | Lineal (ridge) | 3,00 °C | 4,09 °C |
-| Ingenuo | 4,43 °C | 0,70 °C |
 | RNN | 5,12 °C | 1,64 °C |
 | LSTM | 5,59 °C | 2,21 °C |
 | DNN | 6,39 °C | 3,14 °C |
@@ -170,8 +164,8 @@ por defecto de 64 puntos.
 En recursivo cada modelo entrega un solo paso y se alimenta de su propia salida:
 el error se acumula y el horizonte se extiende hasta 400 pasos. Es el experimento
 del cuaderno de TAM, donde la mejor red a un paso era la peor en bucle. El error
-final no cuenta toda la historia: el ingenuo termina cerca por casualidad, pero
-su MAE es 4,43. En la sintética pasa lo mismo: el armónico y el ridge se
+final no cuenta toda la historia: la persistencia termina cerca por casualidad,
+pero su MAE es 4,43. En la sintética pasa lo mismo: el armónico y el ridge se
 mantienen porque se reajustan o evalúan su función, mientras las redes acumulan
 error al realimentarse. La latencia de 400 pasos medida en el portátil es
 ~0,11 s; en la placa queda pendiente tras el despliegue.
@@ -179,8 +173,8 @@ error al realimentarse. La latencia de 400 pasos medida en el portátil es
 La ventana se puede mover de 8 a 64 puntos y el horizonte directo llega hasta el
 nativo de cada serie. La sintética tiene variantes de red para 16, 32 y 64
 puntos, con 64 por defecto; en otro ancho, o con un horizonte mayor que 16, las
-redes se ocultan y quedan el ridge, el armónico, el estacional y el ingenuo, que
-se reajustan en cada origen. El armónico asume el período conocido de la serie y
+redes se ocultan y quedan el ridge y el armónico, que se reajustan en cada
+origen. El armónico asume el período conocido de la serie y
 no lo estima: si el período supuesto se aleja, el ajuste se rompe.
 
 ## Reproducir

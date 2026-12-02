@@ -10,7 +10,7 @@ ejecución, sin Python en el servidor y sin dependencias en el contenedor.
 | Ruta | Contenido |
 | --- | --- |
 | `/digitos` | Red densa y convolucional sobre un dígito dibujado o subido, con los 32 filtros y mapas de la primera convolución y los 64 mapas de la segunda. |
-| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU), un modelo armónico y tres baselines sobre dos series reales y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, y compara todos los modelos por grupo. |
+| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU) y un modelo armónico sobre dos series reales y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, y compara los modelos por grupo. |
 | `/regresion` | Recta y coseno: ajuste cerrado contra una red 1→12→12→1 entrenada en Go, con curvas de pérdida, split por interpolación o extrapolación y barrido de learning rate. |
 | `/tam/modelos` | Mapa técnico: qué modelo hay en cada pestaña, cómo se entrena, se exporta y se ejecuta; inventario, métricas, memoria y latencia medida en el servidor. |
 | `/tam/agente` | Agente RAG: carga de PDFs, biblioteca de circuitos, chat con fuentes, Markdown y fórmulas. |
@@ -34,10 +34,10 @@ limpia; la página evalúa contra la misma señal):
 | Pasajeros (12 pasos) | 33,24 | **24,70** | 30,11 | 31,12 |
 | Sintética (64 puntos, 16 pasos) | 0,20 | 0,22 | **0,20** | **0,20** |
 
-El armónico y los baselines no pasan por Keras: el ridge y el armónico se
-reajustan en Go en cada origen, y el ingenuo y el estacional son reglas. La
-comparación completa con origen móvil está en `docs/VALIDACION.md` y en la
-página `/series`.
+El armónico y el ridge no pasan por Keras: se reajustan en Go en cada origen.
+La persistencia (repetir el último valor) se usa solo como referencia interna
+de MASE/skill y no se muestra como modelo. La comparación completa con origen
+móvil está en `docs/VALIDACION.md` y en la página `/series`.
 
 Los pesos de Keras se exportan una vez a un formato propio (`TAMW`: cabecera de
 12 bytes y tensores `float32` en orden de fila) y se embeben en el binario. La
@@ -108,23 +108,23 @@ Compiten además:
 - **Armónico (ω fija)** — nivel, tendencia, coseno y seno con el período conocido
   de la serie (365, 12 o el del deslizador sintético). Cuatro coeficientes
   resueltos por mínimos cuadrados en cada origen; no pasa por Keras.
-- **Estacional ingenuo** — repite el valor del ciclo anterior (365 o 12 pasos).
-- **Ingenuo** — repite el último valor.
+
+La persistencia (repetir el último valor) se usa solo como referencia interna
+de MASE/skill; no se muestra como modelo.
 
 En la sintética se separan `values` (la observación con ruido) y `clean` (la
 coseno). El error principal se mide contra `clean`; el error contra `values`
 mide cuánto ruido copió cada modelo. La tabla de comparación separa las redes
-preentrenadas, el ridge reajustado, los oráculos que reciben el período
-(armónico y estacional) y los baselines.
+preentrenadas, el ridge reajustado y el armónico, que recibe el período.
 
 **Ventana y horizonte.** La ventana se puede mover de 8 a 64 puntos y el
 horizonte directo llega hasta el nativo de cada serie. Las redes de la sintética
 tienen variantes para 16, 32 y 64 puntos; en otras ventanas se ocultan y quedan
-el ridge, el armónico, el estacional y el ingenuo, que se reajustan en cada
-origen. El horizonte nativo de las redes es 16; por encima de eso también se
-ocultan. La página lo indica en el panel y en la tabla. El backtest calcula MAE,
-RMSE y MASE contra la coseno, skill frente al ingenuo, MAE contra la observación,
-el cociente error/σ y la latencia de cada modelo.
+el ridge y el armónico, que se reajustan en cada origen. El horizonte nativo de
+las redes es 16; por encima de eso también se ocultan. La página lo indica en el
+panel y en la tabla. El backtest calcula MAE, RMSE y MASE contra la coseno, skill
+frente a la persistencia, MAE contra la observación, el cociente error/σ y la
+latencia de cada modelo.
 
 **Dos modos de pronóstico.** En *directo* cada red devuelve el horizonte completo
 (12, 14 o 16 pasos) de una sola vez y la banda del 80 % sale de los residuales
@@ -144,7 +144,7 @@ la señal y quedaron cerca del piso de ruido. Con ventanas más cortas empeoran
 página permite explorar. En pasajeros paga no tener dinámica autorregresiva:
 34,6, detrás del ridge (19,8) y de la RNN (24,7). En recursivo la ventaja se
 hace más visible: a 400 pasos en temperatura el armónico se mantiene en
-**1,93 °C** mientras las redes terminan entre 5,1 y 6,4 y el ingenuo en 4,4.
+**1,93 °C** mientras las redes terminan entre 5,1 y 6,4 y la persistencia en 4,4.
 
 ## Regresión
 

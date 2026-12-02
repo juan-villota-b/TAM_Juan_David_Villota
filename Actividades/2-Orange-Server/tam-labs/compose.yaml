@@ -80,7 +80,7 @@ services:
       retries: 3
 
   tam-labs:
-    image: tam-labs:1.6.1
+    image: tam-labs:1.6.2
     build:
       context: .
     container_name: tam-labs

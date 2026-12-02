@@ -25,8 +25,7 @@ var modelNames = map[string]string{
 	"gru":      "GRU",
 	"ridge":    "Lineal (ridge)",
 	"harmonic": "Armónico (ω fija)",
-	"seasonal": "Estacional ingenuo",
-	"naive":    "Ingenuo",
+	"naive":    "Persistencia (referencia)",
 }
 
 // modelIDs is the stable order shown by the UI: trained architectures first,
@@ -40,9 +39,7 @@ func modelIDs(ds *Dataset) []string {
 	if ds.BasePeriod() > 0 {
 		ids = append(ids, "harmonic")
 	}
-	if ds.Period > 0 {
-		ids = append(ids, "seasonal")
-	}
+	// The persistence reference is kept for MASE/skill but is hidden by the UI.
 	ids = append(ids, "naive")
 	return ids
 }
@@ -55,7 +52,7 @@ func modelParams(ds *Dataset, id string) int {
 		return ds.Window*ds.Horizon + ds.Window + ds.Horizon
 	case "harmonic":
 		return 4
-	case "seasonal", "naive":
+	case "naive":
 		return 0
 	default:
 		if model, ok := ds.Neural[id]; ok {
@@ -74,15 +71,15 @@ func modelGroup(id string) string {
 		return "preentrenado"
 	case "ridge":
 		return "reajustado"
-	case "harmonic", "seasonal":
+	case "harmonic":
 		return "oráculo"
 	default:
-		return "baseline"
+		return "referencia"
 	}
 }
 
 func usesPeriod(id string) bool {
-	return id == "harmonic" || id == "seasonal"
+	return id == "harmonic"
 }
 
 func isNeural(id string) bool {
@@ -343,19 +340,6 @@ func (e *Engine) predictAt(ds *Dataset, id string, window []float64, origin, h i
 			return nil, false
 		}
 		return model.Forecast(origin, h), true
-	case "seasonal":
-		if ds.Period <= 0 {
-			return nil, false
-		}
-		out := make([]float64, h)
-		for t := 0; t < h; t++ {
-			idx := origin + 1 + t - ds.Period
-			if idx < 0 || idx >= len(ds.Values) {
-				return nil, false
-			}
-			out[t] = ds.Values[idx]
-		}
-		return out, true
 	case "naive":
 		out := make([]float64, h)
 		last := ds.Values[origin]
@@ -484,27 +468,6 @@ func (e *Engine) recursivePath(ds *Dataset, id string, origin, h int) []float64 
 		last := ds.Values[origin]
 		for i := range out {
 			out[i] = last
-		}
-		return out
-	case "seasonal":
-		if ds.Period <= 0 {
-			return nil
-		}
-		out := make([]float64, h)
-		for d := 0; d < h; d++ {
-			idx := origin + 1 + d - ds.Period
-			if idx <= origin {
-				if idx < 0 {
-					return nil
-				}
-				out[d] = ds.Values[idx]
-				continue
-			}
-			prev := d - ds.Period
-			if prev < 0 {
-				return nil
-			}
-			out[d] = out[prev]
 		}
 		return out
 	case "ridge":

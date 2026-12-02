@@ -9,8 +9,6 @@
     gru: "GRU",
     ridge: "Lineal (ridge)",
     harmonic: "Armónico (ω fija)",
-    seasonal: "Estacional ingenuo",
-    naive: "Ingenuo",
   };
   const COLORS = {
     dnn: cssVar("--rust"),
@@ -19,8 +17,6 @@
     gru: cssVar("--teal"),
     ridge: cssVar("--accent"),
     harmonic: cssVar("--ochre"),
-    seasonal: cssVar("--sage"),
-    naive: cssVar("--sand"),
     ink: cssVar("--ink"),
     muted: cssVar("--muted"),
     rule: cssVar("--rule"),
@@ -99,8 +95,6 @@
     const ids = ((ds.models || []).map((m) => m.id));
     ids.push("ridge");
     if ((ds.base_period || 0) > 0 || ds.synthetic) ids.push("harmonic");
-    if (ds.period > 0) ids.push("seasonal");
-    ids.push("naive");
     return ids;
   }
 
@@ -864,8 +858,9 @@
     if (!bt) return;
     const host = $("#backtest-bars");
     host.textContent = "";
-    const max = Math.max(...bt.models.map((m) => m.mae), 1e-9);
-    for (const model of bt.models) {
+    const shown = bt.models.filter((model) => model.id !== "naive");
+    const max = Math.max(...shown.map((m) => m.mae), 1e-9);
+    for (const model of shown) {
       const row = el("div", "bar-row");
       const name = el("div");
       const swatch = el("span", "swatch");
@@ -897,7 +892,6 @@
       preentrenado: "preentrenada",
       reajustado: "reajustada",
       "oráculo": "oráculo",
-      baseline: "baseline",
     };
     compareHost.textContent = "";
     const table = el("table", "table compare-table");
@@ -913,7 +907,8 @@
       ((state.forecast && state.forecast.models) || []).map((model) => [model.id, model])
     );
     const tbody = el("tbody");
-    for (const model of bt.models) {
+    const shown = bt.models.filter((model) => model.id !== "naive");
+    for (const model of shown) {
       const row = el("tr");
       const name = el("td");
       const swatch = el("span", "swatch");
@@ -943,8 +938,8 @@
     table.append(tbody);
     compareHost.append(table);
 
-    const best = bt.models[0];
-    const bestPre = bt.models.find((model) => model.group === "preentrenado");
+    const best = shown[0];
+    const bestPre = shown.find((model) => model.group === "preentrenado");
     if (compareSummary && best) {
       compareSummary.textContent =
         `${bt.origins} orígenes · ventana ${bt.window} · ` +
@@ -966,7 +961,8 @@
 
     const margin = { left: 44, right: 10, top: 12, bottom: 24 };
     const n = bt.horizon;
-    const maxY = Math.max(...bt.models.flatMap((m) => m.by_horizon), 1e-9) * 1.1;
+    const shown = bt.models.filter((model) => model.id !== "naive");
+    const maxY = Math.max(...shown.flatMap((m) => m.by_horizon), 1e-9) * 1.1;
     const xs = (i) => margin.left + ((w - margin.left - margin.right) * (i - 1)) / Math.max(1, n - 1);
     const ys = (v) => margin.top + ((h - margin.top - margin.bottom) * (maxY - v)) / maxY;
 
@@ -995,7 +991,7 @@
       chart.append(label);
     }
 
-    for (const model of bt.models) {
+    for (const model of shown) {
       let d = "";
       for (let i = 0; i < n; i += 1) {
         d += `${i === 0 ? "M" : "L"}${xs(i + 1).toFixed(2)},${ys(model.by_horizon[i]).toFixed(2)}`;

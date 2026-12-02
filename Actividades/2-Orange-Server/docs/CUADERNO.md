@@ -21,7 +21,7 @@ para saber qué se portó, qué se corrigió y qué no conviene copiar.
 | Coseno \(f=2\) Hz, \(f_s=1000\), DNN 3×64 SELU, 400 épocas | `/regresion`, experimento Coseno | Portado con armónico de 3 coeficientes y MLP. |
 | Nota "el learning rate es un hiperparámetro" | `/regresion`, botón Comparar LR | Portado: 10⁻³, 10⁻² y 10⁻¹ con curvas de pérdida. |
 | Ventanas W=100, paso 20, one-step y recursivo 50 pasos | `/series`, modos directo y recursivo | Portado; la página permite hasta 400 pasos recursivos. |
-| Comparación DNN/RNN/LSTM/GRU con MSE/MAE/tiempo | `/series`, tabla de comparación | Portado y ampliado con ridge, armónico, estacional, ingenuo, MASE, error/σ y latencia. |
+| Comparación DNN/RNN/LSTM/GRU con MSE/MAE/tiempo | `/series`, tabla de comparación | Portado y ampliado con ridge, armónico, MASE, error/σ y latencia. |
 | Señal sintética con tendencia+estacionalidad+ruido | — | No se copió: la página usa series reales y una coseno con verdad limpia. |
 | `train_test_split` aleatorio | — | **No se copia**: en series de tiempo produce fuga de futuro. La página usa split cronológico. |
 | RNN evaluada con `x_train_seq[:len(x_test_w_seq)]` | — | **No se copia**: es un bug; la página usa las ventanas de test correctas. |
