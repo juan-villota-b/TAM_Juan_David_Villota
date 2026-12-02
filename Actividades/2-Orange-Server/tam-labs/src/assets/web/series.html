@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Series de tiempo · TAM Labs</title>
-  <meta name="description" content="Ventanas móviles, pronóstico a varios pasos y comparación de modelos sobre series reales.">
-  <link rel="stylesheet" href="static/app.css?v=1.6.5">
+  <meta name="description" content="Ventanas móviles, pronóstico a varios pasos y comparación de modelos sobre una serie real y una sintética.">
+  <link rel="stylesheet" href="static/app.css?v=1.7.0">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -191,7 +191,7 @@
         <div class="note">
           <strong>Sin fuga de información.</strong> El modelo lineal y el armónico se reajustan
           en cada origen usando solo lo observado hasta ese punto. Las cuatro redes se
-          entrenaron una sola vez fuera del servidor —en las reales contra la observación
+          entrenaron una sola vez fuera del servidor —en pasajeros contra la observación
           y en la sintética contra la coseno limpia, con un conjunto de cosenos generados—
           y no se reentrenan durante la prueba. El MAE, el RMSE y el MASE se calculan
           contra el objetivo limpio; la columna de observación mide cuánto del ruido copió
@@ -224,10 +224,10 @@
             observaciones. En modo directo devuelven los siguientes
             <span id="h-prose">14</span> pasos; en recursivo devuelven uno solo y se
             realimentan. Se entrenaron una sola vez, fuera del servidor: en la sintética
-            contra la coseno limpia y en las series reales contra la observación. La
-            evaluación contra la coseno mide cuánto se acercan a la señal y cuánto al ruido.
-            En la sintética hay variantes para ventanas de 16, 32 y 64 puntos; con otra
-            ventana se ocultan y quedan los modelos que se reajustan en cada origen.
+            contra la coseno limpia y en pasajeros contra la observación. La evaluación
+            contra la coseno mide cuánto se acercan a la señal y cuánto al ruido. Cada
+            serie tiene variantes de ventana: la sintética usa 16, 32 y 64 puntos;
+            pasajeros usa 16, 24 y 32. El ridge y el armónico se reajustan en cada origen.
           </p>
           <p>
             <strong>DNN:</strong> dos capas densas de 64 unidades. No tiene memoria de la
@@ -244,7 +244,7 @@
           </p>
           <p>
             <strong>Armónico (ω fija):</strong> ajusta nivel, tendencia, coseno y seno con el
-            período conocido de la serie —365 días, 12 meses o el del deslizador—. Son cuatro
+            período conocido de la serie —12 meses o el del deslizador—. Son cuatro
             coeficientes resueltos por mínimos cuadrados en cada origen. Es el experimento de
             la celda de Fourier del cuaderno: con la base correcta, un coseno no necesita una
             red profunda. Si el período está mal, el ajuste se rompe.
@@ -273,7 +273,7 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.6.5"></script>
-  <script src="static/series.js?v=1.6.5"></script>
+  <script src="static/shared.js?v=1.7.0"></script>
+  <script src="static/series.js?v=1.7.0"></script>
 </body>
 </html>

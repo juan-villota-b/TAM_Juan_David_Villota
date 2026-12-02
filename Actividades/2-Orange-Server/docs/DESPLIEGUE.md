@@ -6,7 +6,7 @@
 | --- | --- |
 | Host | `orange-server` · Orange Pi 4A · Debian 12 arm64 |
 | Directorio | `/srv/apps/tam-labs/` |
-| Contenedores | `tam-labs` (Go, 1.6.5), `tam-rag` (Flask/Gunicorn, 1.5.0) y `tam-db` (PostgreSQL 17 + pgvector) · healthy |
+| Contenedores | `tam-labs` (Go, 1.7.0), `tam-rag` (Flask/Gunicorn, 1.5.0) y `tam-db` (PostgreSQL 17 + pgvector) · healthy |
 | Datos RAG | PostgreSQL `pgdata/` + PDFs en `data/` |
 | Modelos | OpenCode Go `deepseek-v4.1-flash` + `text-embedding-3-small` |
 | Ollama local | PC `<pc-tailnet-ip>`, bajo demanda desde la página |
@@ -279,7 +279,7 @@ curl -fsS http://<tailnet-ip>/tam/api/agente/preset/circuits
 curl -fsS -o /dev/null -w '%{http_code}\n' http://<tailnet-ip>/tam/agente
 ```
 
-Resultado esperado: versión 1.6.5, `tam-rag` y `tam-db` healthy, catálogo con
+Resultado esperado: versión 1.7.0, `tam-rag` y `tam-db` healthy, catálogo con
 `opencode-go` y, si el PC está conectado, `ollama`.
 
 Verificación de la base, fila por fila:

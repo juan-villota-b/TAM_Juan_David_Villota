@@ -99,6 +99,13 @@
   }
 
   function clampWindow(value) {
+    const supported = state.ds && state.ds.windows;
+    if (supported && supported.length) {
+      return supported.reduce(
+        (best, window) => (Math.abs(window - value) < Math.abs(best - value) ? window : best),
+        supported[0]
+      );
+    }
     return Math.max(8, Math.min(64, Math.round(value)));
   }
 
@@ -230,7 +237,7 @@
     }
     const seg = $("#dataset-seg");
     seg.textContent = "";
-    const names = { temperatura: "Temperatura", pasajeros: "Pasajeros", sintetica: "Sintética" };
+    const names = { pasajeros: "Pasajeros", sintetica: "Sintética" };
     for (const ds of state.datasets) {
       const button = el("button", "", names[ds.id] || ds.name);
       button.type = "button";
@@ -1248,6 +1255,7 @@
 
   windowInput.addEventListener("input", () => {
     const next = clampWindow(Number(windowInput.value));
+    windowInput.value = String(next);
     windowLabel.textContent = `· ${next} pts`;
     setWindow(next);
   });

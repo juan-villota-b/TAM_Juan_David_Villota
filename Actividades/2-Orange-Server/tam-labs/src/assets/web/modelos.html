@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Modelos · TAM Labs</title>
   <meta name="description" content="Mapa técnico del laboratorio: qué modelo hay detrás de cada pestaña, cómo se entrenó, cómo se exportó y dónde se ejecuta.">
-  <link rel="stylesheet" href="static/app.css?v=1.6.5">
+  <link rel="stylesheet" href="static/app.css?v=1.7.0">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -133,7 +133,7 @@
             <tbody>
               <tr>
                 <td>1. Entrenamiento</td>
-                <td>Keras/Python ajusta las arquitecturas con una ventana y un horizonte fijos. En la sintética el objetivo es la coseno limpia; en las series reales, la observación. Se guardan métricas y épocas.</td>
+                <td>Keras/Python ajusta las arquitecturas con una ventana y un horizonte fijos. En la sintética el objetivo es la coseno limpia; en pasajeros, la observación. Se guardan métricas y épocas.</td>
                 <td>Fuera de la placa: PC o cuaderno. Las redes de dígitos y series nunca se entrenan en el request.</td>
               </tr>
               <tr>
@@ -232,7 +232,7 @@
                 <td>DNN</td>
                 <td>Ventana de W valores</td>
                 <td>Dos capas densas de 64, preentrenadas</td>
-                <td>Sintética: W=16, 32 o 64. Reales: W nativa (30 o 24).</td>
+                <td>Sintética: W=16, 32 o 64. Pasajeros: W=16, 24 o 32.</td>
               </tr>
               <tr>
                 <td>RNN</td>
@@ -271,7 +271,7 @@
           <p>
             En la sintética se separan <strong>values</strong> (la observación con ruido) y
             <strong>clean</strong> (la coseno). Las redes se entrenaron contra la coseno
-            limpia y reconstruyen desde la media de la ventana; las series reales se
+            limpia y reconstruyen desde la media de la ventana; pasajeros se
             entrenaron contra la observación y anclan en el último valor. El error principal
             se mide contra la coseno y el error contra la observación queda como métrica de
             ruido copiado.
@@ -457,7 +457,7 @@
           <ul class="footnote-list">
             <li><strong>Series univariadas.</strong> No hay soporte multivariado ni variables exógenas.</li>
             <li><strong>Sintética controlada.</strong> La coseno es un banco de pruebas con verdad limpia; no pretende ser el mundo real.</li>
-            <li><strong>Series reales sin verdad limpia.</strong> En temperatura y pasajeros el objetivo es la observación; el error contra el ruido no se puede separar.</li>
+            <li><strong>Serie real sin verdad limpia.</strong> En pasajeros el objetivo es la observación; el error contra el ruido no se puede separar.</li>
             <li><strong>Ventanas de red.</strong> La sintética tiene variantes para 16, 32 y 64; en otro ancho, o con horizonte mayor que 16, las redes se ocultan.</li>
             <li><strong>Armónico oráculo.</strong> Usa el período que se le da; no estima la frecuencia. Un período mal supuesto rompería el ajuste.</li>
             <li><strong>Agente dependiente.</strong> La calidad del RAG depende de la recuperación, de PostgreSQL y de los modelos remotos; no es un modelo embebido en el binario.</li>
@@ -497,7 +497,7 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.6.5"></script>
-  <script src="static/modelos.js?v=1.6.5"></script>
+  <script src="static/shared.js?v=1.7.0"></script>
+  <script src="static/modelos.js?v=1.7.0"></script>
 </body>
 </html>

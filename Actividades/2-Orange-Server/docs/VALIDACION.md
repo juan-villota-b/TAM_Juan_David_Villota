@@ -59,9 +59,9 @@ Ninguna cambia la clase predicha por ninguno de los dos modelos.
 
 `tools/series_reference.py` reconstruye cada red desde el TAMW, carga los mismos
 pesos en Keras y guarda su predicción para una ventana de cada serie.
-`src/cmd/validateseries` compara los 12 casos: la diferencia máxima es
-**4,2 × 10⁻⁵** en pasajeros (valores ~400, error relativo ~10⁻⁷); en temperatura
-y en la sintética queda por debajo de 10⁻⁶.
+`src/cmd/validateseries` compara los 8 casos: la diferencia máxima es
+**4,2 × 10⁻⁵** en pasajeros (valores ~400, error relativo ~10⁻⁷); en la sintética
+queda por debajo de 10⁻⁶.
 
 Antes del entrenamiento se verificaron las ecuaciones de `SimpleRNN`, `LSTM` y
 `GRU` contra Keras con pesos aleatorios: la diferencia máxima fue ~3 × 10⁻⁸. El
@@ -81,7 +81,7 @@ Medido en la placa con el contenedor en producción, sobre peticiones calientes
 | Request completo por LAN/tailnet | ~100 ms |
 | Foto de 12 MP subida desde la interfaz | 190 ms |
 | Pronóstico sintético (6 modelos) | 27 ms la primera vez, 6 ms con el backtest cacheado |
-| Backtest de 99 orígenes (temperatura) | 940 ms, luego cacheado |
+| Backtest de 32 orígenes (pasajeros) | 160 ms, luego cacheado |
 | Backtest de 116 orígenes (sintética) | 960 ms, luego cacheado |
 | Memoria del contenedor | 11–18 MB |
 | CPU en reposo | 0 % |
@@ -103,17 +103,6 @@ horizonte, y compite contra un armónico y el ridge. La persistencia (repetir el
 último valor) se usa solo como referencia interna de MASE/skill. El backtest recorre
 orígenes de la región de prueba; el MAE está en las unidades de cada serie. Los
 números salen de `GET /api/series/backtest` sobre el binario actual.
-
-**Temperatura mínima diaria — 99 orígenes, 14 pasos:**
-
-| Modelo | MAE | RMSE | Skill vs persistencia |
-| --- | --- | --- | --- |
-| Armónico (4 par.) | **2,10 °C** | 2,69 | 23,5 % |
-| GRU | 2,15 °C | 2,78 | 22,0 % |
-| DNN | 2,16 °C | 2,77 | 21,6 % |
-| LSTM | 2,16 °C | 2,78 | 21,5 % |
-| RNN | 2,16 °C | 2,79 | 21,4 % |
-| Lineal (ridge) | 2,21 °C | 2,83 | 19,8 % |
 
 **Pasajeros aéreos mensuales — 32 orígenes, 12 pasos:**
 
@@ -140,9 +129,8 @@ números salen de `GET /api/series/backtest` sobre el binario actual.
 En pasajeros la red densa pierde porque la serie crece y el modelo preentrenado
 no extrapola la tendencia; la RNN es la mejor red, pero el lineal reajustado
 gana. El armónico con tendencia tampoco alcanza al ridge: sin dinámica
-autorregresiva no puede seguir el crecimiento. En temperatura el armónico de
-cuatro parámetros gana a las cuatro redes: el ciclo anual explica casi todo y el
-ruido meteorológico pone el piso. En la sintética, con la ventana de 64, el
+autorregresiva no puede seguir el crecimiento. En la sintética, con la ventana
+de 64, el
 armónico baja a 0,012 contra la coseno y 0,114 contra la observación; el ridge
 queda en 0,050/0,123. Las redes se reentrenaron contra la coseno limpia y
 quedaron en 0,106–0,151 (error/σ 0,70–1,00): aprendieron la señal y se acercaron
@@ -150,32 +138,18 @@ al piso de ruido. Con ventanas de 32 y 16 empeoran (0,30–0,35 y 0,61–0,72), 
 es el efecto que la página permite explorar. La tabla se calcula con la ventana
 por defecto de 64 puntos.
 
-**Modo recursivo — temperatura, origen 1989-07-02, 400 pasos:**
+**Modo recursivo.** En recursivo cada modelo entrega un solo paso y se alimenta
+de su propia salida: el error se acumula y el horizonte se extiende hasta 400
+pasos. El armónico y el ridge se mantienen porque se reajustan o evalúan su
+función; las redes acumulan error al realimentarse. La latencia de 400 pasos
+medida en el portátil es ~0,11 s; en la placa queda pendiente tras el despliegue.
 
-| Modelo | MAE | Error final |
-| --- | --- | --- |
-| Armónico | **1,93 °C** | 0,03 °C |
-| Lineal (ridge) | 3,00 °C | 4,09 °C |
-| RNN | 5,12 °C | 1,64 °C |
-| LSTM | 5,59 °C | 2,21 °C |
-| DNN | 6,39 °C | 3,14 °C |
-| GRU | 6,45 °C | 3,22 °C |
-
-En recursivo cada modelo entrega un solo paso y se alimenta de su propia salida:
-el error se acumula y el horizonte se extiende hasta 400 pasos. Es el experimento
-del cuaderno de TAM, donde la mejor red a un paso era la peor en bucle. El error
-final no cuenta toda la historia: la persistencia termina cerca por casualidad,
-pero su MAE es 4,43. En la sintética pasa lo mismo: el armónico y el ridge se
-mantienen porque se reajustan o evalúan su función, mientras las redes acumulan
-error al realimentarse. La latencia de 400 pasos medida en el portátil es
-~0,11 s; en la placa queda pendiente tras el despliegue.
-
-La ventana se puede mover de 8 a 64 puntos y el horizonte directo llega hasta el
-nativo de cada serie. La sintética tiene variantes de red para 16, 32 y 64
-puntos, con 64 por defecto; en otro ancho, o con un horizonte mayor que 16, las
-redes se ocultan y quedan el ridge y el armónico, que se reajustan en cada
-origen. El armónico asume el período conocido de la serie y
-no lo estima: si el período supuesto se aleja, el ajuste se rompe.
+La ventana se puede mover entre las variantes de cada serie: la sintética tiene
+16, 32 y 64 (64 por defecto); pasajeros tiene 16, 24 y 32 (24 por defecto). En un
+ancho sin variante, o con un horizonte mayor que el nativo, las redes se ocultan
+y quedan el ridge y el armónico, que se reajustan en cada origen. El armónico
+asume el período conocido de la serie y no lo estima: si el período supuesto se
+aleja, el ajuste se rompe.
 
 ## Reproducir
 

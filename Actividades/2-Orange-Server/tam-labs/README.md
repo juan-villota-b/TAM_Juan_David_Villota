@@ -1,7 +1,7 @@
 # TAM Labs
 
 Port del proyecto de MNIST de TAM a un servicio único en Go, más un banco de
-pruebas de series de tiempo con DNN, RNN, LSTM y GRU sobre series reales y una
+pruebas de series de tiempo con DNN, RNN, LSTM y GRU sobre pasajeros y una
 sintética con coseno y ruido ajustables. Sin TensorFlow en tiempo de
 ejecución, sin Python en el servidor y sin dependencias en el contenedor.
 
@@ -10,7 +10,7 @@ ejecución, sin Python en el servidor y sin dependencias en el contenedor.
 | Ruta | Contenido |
 | --- | --- |
 | `/digitos` | Red densa y convolucional sobre un dígito dibujado o subido, con los 32 filtros y mapas de la primera convolución y los 64 mapas de la segunda. |
-| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU) y un modelo armónico sobre dos series reales y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, y compara los modelos por grupo. |
+| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU) y un modelo armónico sobre una serie real y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, y compara los modelos por grupo. |
 | `/regresion` | Recta y coseno: ajuste cerrado contra una red 1→12→12→1 entrenada en Go, con curvas de pérdida, split por interpolación o extrapolación y barrido de learning rate. |
 | `/tam/modelos` | Mapa técnico: qué modelo hay en cada pestaña, cómo se entrena, se exporta y se ejecuta; inventario, métricas, memoria y latencia medida en el servidor. |
 | `/tam/agente` | Agente RAG: carga de PDFs, biblioteca de circuitos, chat con fuentes, Markdown y fórmulas. |
@@ -30,7 +30,6 @@ limpia; la página evalúa contra la misma señal):
 
 | Serie | DNN | RNN | LSTM | GRU |
 | --- | --- | --- | --- | --- |
-| Temperatura (14 pasos) | 2,20 °C | 2,18 °C | 2,15 °C | **2,15 °C** |
 | Pasajeros (12 pasos) | 33,24 | **24,70** | 30,11 | 31,12 |
 | Sintética (64 puntos, 16 pasos) | 0,20 | 0,22 | **0,20** | **0,20** |
 
@@ -78,10 +77,10 @@ muestra; no hay cifras inventadas.
 
 ## Series de tiempo
 
-Dos series reales y una sintética:
+Una serie real y una sintética:
 
-- Temperaturas mínimas diarias de Melbourne, 1981–1990 (3 650 puntos).
-- Pasajeros aéreos mensuales, 1949–1960 (144 puntos).
+- Pasajeros aéreos mensuales, 1949–1960 (144 puntos). Variantes de red para
+  ventanas de 16, 24 y 32 puntos, horizonte 12.
 - **Sintética**: un coseno generado en el servidor con amplitud, período, fase,
   offset y ruido ajustables desde la página. 720 puntos, ventana por defecto 64
   (variantes 16, 32 y 64), horizonte 16.
@@ -94,20 +93,20 @@ Cada serie entrena cuatro arquitecturas:
 4. **GRU** — 32 unidades con compuertas de actualización y reset.
 
 Todas reciben la misma ventana normalizada con su propia media y desvío. Las
-redes de las series reales predicen el desplazamiento respecto del último valor
+red de pasajeros predice el desplazamiento respecto del último valor
 observado; las de la sintética se entrenan contra la coseno limpia y reconstruyen
 desde la media de la ventana, para no anclar la predicción al último punto
 ruidoso. Se entrenan una vez fuera del servidor y no se reentrenan durante la
-prueba. La sintética trae variantes para ventanas de 16, 32 y 64 puntos con el
-mismo horizonte de 16.
+prueba. La sintética trae variantes para ventanas de 16, 32 y 64 puntos con
+horizonte 16; pasajeros trae variantes para 16, 24 y 32 con horizonte 12.
 
 Compiten además:
 
 - **Lineal (ridge)** — regresión directa multi-paso sobre los últimos *W*
   rezagos, reajustada en cada origen con hasta 730 observaciones.
 - **Armónico (ω fija)** — nivel, tendencia, coseno y seno con el período conocido
-  de la serie (365, 12 o el del deslizador sintético). Cuatro coeficientes
-  resueltos por mínimos cuadrados en cada origen; no pasa por Keras.
+  de la serie (12 o el del deslizador sintético). Cuatro coeficientes resueltos
+  por mínimos cuadrados en cada origen; no pasa por Keras.
 
 La persistencia (repetir el último valor) se usa solo como referencia interna
 de MASE/skill; no se muestra como modelo.
@@ -117,34 +116,31 @@ coseno). El error principal se mide contra `clean`; el error contra `values`
 mide cuánto ruido copió cada modelo. La tabla de comparación separa las redes
 preentrenadas, el ridge reajustado y el armónico, que recibe el período.
 
-**Ventana y horizonte.** La ventana se puede mover de 8 a 64 puntos y el
-horizonte directo llega hasta el nativo de cada serie. Las redes de la sintética
-tienen variantes para 16, 32 y 64 puntos; en otras ventanas se ocultan y quedan
-el ridge y el armónico, que se reajustan en cada origen. El horizonte nativo de
-las redes es 16; por encima de eso también se ocultan. La página lo indica en el
-panel y en la tabla. El backtest calcula MAE, RMSE y MASE contra la coseno, skill
-frente a la persistencia, MAE contra la observación, el cociente error/σ y la
-latencia de cada modelo.
+**Ventana y horizonte.** La ventana se elige entre las variantes de cada serie:
+sintética 16, 32 y 64 (horizonte 16); pasajeros 16, 24 y 32 (horizonte 12). En
+un ancho sin variante, o con un horizonte mayor que el nativo, las redes se
+ocultan y quedan el ridge y el armónico, que se reajustan en cada origen. La
+página lo indica en el panel y en la tabla. El backtest calcula MAE, RMSE y MASE
+contra la coseno, skill frente a la persistencia, MAE contra la observación, el
+cociente error/σ y la latencia de cada modelo.
 
 **Dos modos de pronóstico.** En *directo* cada red devuelve el horizonte completo
-(12, 14 o 16 pasos) de una sola vez y la banda del 80 % sale de los residuales
+(12 o 16 pasos) de una sola vez y la banda del 80 % sale de los residuales
 del ridge. En *recursivo* solo devuelve el paso siguiente, se realimenta con su
 propia salida y el horizonte se extiende hasta 400 pasos; la página dibuja el
 error absoluto a cada distancia. Es el experimento de las celdas de series del
 cuaderno de TAM: allí la RNN era la mejor a un paso y la peor en bucle. Acá se
-puede reproducir con las tres series.
+puede reproducir con las dos series.
 
-Con origen móvil (99, 32 y 116 orígenes) el armónico queda primero en
-temperatura —**2,10 °C** con 4 parámetros, por delante de las redes (2,15–2,16)
-y del ridge (2,21)— y en la sintética —**0,01 contra la coseno limpia** y 0,11
-contra la observación—. Con la ventana por defecto de 64 puntos, las redes de la
-sintética quedan en 0,11–0,15 contra la coseno (error/σ 0,70–1,00): aprendieron
-la señal y quedaron cerca del piso de ruido. Con ventanas más cortas empeoran
-(0,30–0,35 en 32 y 0,61–0,72 en 16), que es justamente la comparación que la
-página permite explorar. En pasajeros paga no tener dinámica autorregresiva:
-34,6, detrás del ridge (19,8) y de la RNN (24,7). En recursivo la ventaja se
-hace más visible: a 400 pasos en temperatura el armónico se mantiene en
-**1,93 °C** mientras las redes terminan entre 5,1 y 6,4 y la persistencia en 4,4.
+Con origen móvil (32 y 116 orígenes), en la sintética el armónico queda en
+**0,01 contra la coseno limpia** y 0,11 contra la observación. Con la ventana por
+defecto de 64 puntos, las redes quedan en 0,11–0,15 contra la coseno (error/σ
+0,70–1,00): aprendieron la señal y quedaron cerca del piso de ruido. Con ventanas
+más cortas empeoran (0,30–0,35 en 32 y 0,61–0,72 en 16), que es justamente la
+comparación que la página permite explorar. En pasajeros el ridge queda en 19,8,
+la RNN en 24,7, el resto de las redes entre 30 y 33, y el armónico en 34,6. En
+recursivo el armónico y el ridge se mantienen mejor que las redes porque no se
+realimentan igual; el error de las redes se acumula.
 
 ## Regresión
 
@@ -276,14 +272,12 @@ py/bin/python tools/series_reference.py
 
 `--synthetic-only` reentrena las variantes limpias de 16, 32 y 64 puntos y
 `finalize_synthetic.py` las evalúa en batch y reescribe `series.json` preservando
-las series reales. `make validate` compara MNIST y `make validate-series` compara
+la serie real. `make validate` compara MNIST y `make validate-series` compara
 las cuatro redes de secuencia contra Keras.
 
 ## Fuentes
 
 - MNIST: LeCun et al., 60 000 imágenes de entrenamiento y 10 000 de prueba.
-- Temperaturas: Australian Bureau of Meteorology, distribuidas por
-  `jbrownlee/Datasets`.
 - Pasajeros: Box & Jenkins (1976), distribuidas por `jbrownlee/Datasets`.
 
 ## Límites
@@ -296,7 +290,7 @@ las cuatro redes de secuencia contra Keras.
 - La serie sintética es un coseno: sirve para comparar arquitecturas y ver el
   efecto del ruido, no para concluir cuál gana en datos reales.
 - Las redes de la sintética se entrenaron contra la coseno limpia y las de las
-  series reales contra la observación. El armónico y el ridge siguen siendo
+  pasajeros contra la observación. El armónico y el ridge siguen siendo
   competitivos en la sintética porque se reajustan en cada origen y el coseno
   satisface una recurrencia lineal exacta.
 - La red de regresión usa `tanh` y no extrapola bien fuera del dominio de
@@ -306,7 +300,7 @@ las cuatro redes de secuencia contra Keras.
   32), ninguna red puede inferir el ciclo completo; la página permite explorar
   ese límite.
 - El armónico usa el período que se le da: no estima la frecuencia. En la
-  sintética sale del deslizador y en las reales del metadato. Un período mal
+  sintética sale del deslizador y en pasajeros del metadato. Un período mal
   supuesto rompería el ajuste, aunque la página no permite simular ese error.
 - El modo recursivo acumula error por construcción: no es un fallo del modelo ni
   del servidor, es la lección del experimento. La banda del 80 % solo aplica al

@@ -50,7 +50,6 @@
       });
     }
     const seriesNames = {
-      temperatura: "DNN de temperatura",
       pasajeros: "DNN de pasajeros",
       sintetica: "DNN sintética",
     };

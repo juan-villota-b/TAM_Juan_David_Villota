@@ -140,7 +140,7 @@ la placa, la convolucional completa tarda 14 ms.
 
 ## Series de tiempo
 
-Dos series reales y una sintética. Cada una entrena cuatro arquitecturas con la
+Una serie real y una sintética. Cada una entrena cuatro arquitecturas con la
 misma ventana, normalización y horizonte; en cada origen compiten además el ridge
 y el armónico. La persistencia (repetir el último valor) se usa solo como
 referencia interna de MASE/skill:
@@ -163,7 +163,7 @@ con tanh, LSTM con las cuatro compuertas y GRU con el sesgo doble de Keras
 reset.
 
 El armónico ajusta `nivel + tendencia + a·cos(ωt) + b·sin(ωt)` con
-`ω = 2π/período` conocido (365, 12 o el del deslizador sintético). Resuelve las
+`ω = 2π/período` conocido (12 o el del deslizador sintético). Resuelve las
 ecuaciones normales 4×4 con Cholesky en cada origen y evalúa la función en
 cualquier `t`; no se realimenta. Es el contraste analítico del cuaderno: con la
 base correcta, un coseno no necesita una red.
@@ -173,16 +173,16 @@ La serie sintética se genera en el servidor con
 manda los parámetros. El servidor devuelve `values` (observación con ruido) y
 `clean` (coseno); el error principal se mide contra `clean` y el error contra
 `values` queda como métrica de ruido copiado. Las redes de la sintética se
-entrenaron contra `clean` y reconstruyen desde la media de la ventana; las de
-las series reales se entrenaron contra la observación y anclan en el último
-valor. La sintética trae variantes preentrenadas para ventanas de 16, 32 y 64
-puntos con horizonte 16; la variante por defecto es 64 y el servidor selecciona
-la que coincide con el ancho pedido. La ventana se puede mover de 8 a 64 puntos;
-en un ancho sin variante, o con un horizonte mayor que 16, las redes se ocultan
-y quedan el ridge y el armónico, que se reajustan en cada origen.
+entrenaron contra `clean` y reconstruyen desde la media de la ventana; la de
+pasajeros se entrenó contra la observación y ancla en el último valor. La
+sintética trae variantes preentrenadas para ventanas de 16, 32 y 64 puntos con
+horizonte 16; pasajeros trae 16, 24 y 32 con horizonte 12. El servidor
+selecciona la variante que coincide con el ancho pedido; en un ancho sin
+variante, o con un horizonte mayor que el nativo, las redes se ocultan y quedan
+el ridge y el armónico, que se reajustan en cada origen.
 
-El backtest recorre 96 orígenes como máximo (99 en temperatura, 32 en pasajeros,
-116 en la sintética), guarda el error por paso y calcula la banda del 80 % con la
+El backtest recorre 96 orígenes como máximo (32 en pasajeros, 116 en la
+sintética), guarda el error por paso y calcula la banda del 80 % con la
 raíz del error cuadrático medio de cada horizonte. Se cachea por serie,
 parámetros, ventana y horizonte.
 
@@ -213,7 +213,7 @@ tiempo de entrenamiento. El barrido de learning rate entrena tres veces con
 ## Contenedor
 
 ```
-imagen        tam-labs:1.6.5 · ~10 MB
+imagen        tam-labs:1.7.0 · ~10 MB
 usuario       65532:65532
 rootfs        read-only
 capabilities  todas eliminadas

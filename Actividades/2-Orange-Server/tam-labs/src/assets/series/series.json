@@ -1,63 +1,18 @@
 [
   {
-    "id": "temperatura",
-    "name": "Temperatura m\u00ednima diaria",
-    "unit": "\u00b0C",
-    "place": "Melbourne, Australia",
-    "source": "Australian Bureau of Meteorology (v\u00eda jbrownlee/Datasets)",
-    "csv": "daily-min-temperatures.csv",
-    "period": 365,
-    "window": 30,
-    "horizon": 14,
-    "split": 2555,
-    "points": 3650,
-    "synthetic": false,
-    "date_start": "1981-01-01",
-    "date_end": "1990-12-31",
-    "models": [
-      {
-        "id": "dnn",
-        "name": "DNN",
-        "params": 7054,
-        "test_mae": 2.1991034858718685,
-        "test_rmse": 2.8372763849891496,
-        "epochs": 23
-      },
-      {
-        "id": "rnn",
-        "name": "RNN",
-        "params": 1550,
-        "test_mae": 2.1815678033637,
-        "test_rmse": 2.8132971713512593,
-        "epochs": 23
-      },
-      {
-        "id": "lstm",
-        "name": "LSTM",
-        "params": 4814,
-        "test_mae": 2.1522600215582446,
-        "test_rmse": 2.7818788213041175,
-        "epochs": 24
-      },
-      {
-        "id": "gru",
-        "name": "GRU",
-        "params": 3822,
-        "test_mae": 2.145066050285985,
-        "test_rmse": 2.7797298346715884,
-        "epochs": 24
-      }
-    ]
-  },
-  {
     "id": "pasajeros",
     "name": "Pasajeros a\u00e9reos mensuales",
     "unit": "miles de pasajeros",
     "place": "1949\u20131960",
-    "source": "Box & Jenkins (1976), v\u00eda jbrownlee/Datasets",
+    "source": "Box & Jenkins (1976), v\u00eda jbrownlee/Datasets)",
     "csv": "airline-passengers.csv",
     "period": 12,
     "window": 24,
+    "windows": [
+      16,
+      24,
+      32
+    ],
     "horizon": 12,
     "split": 100,
     "points": 144,
@@ -96,6 +51,122 @@
         "test_mae": 31.117197144475565,
         "test_rmse": 36.73524342902142,
         "epochs": 243
+      }
+    ],
+    "variants": [
+      {
+        "window": 16,
+        "file": "pasajeros_w16.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 6028,
+            "test_mae": 34.01624778161059,
+            "test_rmse": 41.316504103454584,
+            "epochs": 126
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1484,
+            "test_mae": 34.06140114488486,
+            "test_rmse": 40.5290800859383,
+            "epochs": 172
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4748,
+            "test_mae": 38.03756446883944,
+            "test_rmse": 46.29850811461472,
+            "epochs": 186
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3756,
+            "test_mae": 40.52485220842862,
+            "test_rmse": 48.74138462218574,
+            "epochs": 234
+          }
+        ]
+      },
+      {
+        "window": 24,
+        "file": "pasajeros.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 6540,
+            "test_mae": 33.23570972158516,
+            "test_rmse": 40.00192153457109,
+            "epochs": 142
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1484,
+            "test_mae": 24.696919477928727,
+            "test_rmse": 30.614482391314304,
+            "epochs": 132
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4748,
+            "test_mae": 30.109646639945936,
+            "test_rmse": 36.71702062091769,
+            "epochs": 214
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3756,
+            "test_mae": 31.117197144475565,
+            "test_rmse": 36.73524342902142,
+            "epochs": 243
+          }
+        ]
+      },
+      {
+        "window": 32,
+        "file": "pasajeros_w32.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 7052,
+            "test_mae": 31.687536847455913,
+            "test_rmse": 36.90399613486994,
+            "epochs": 57
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1484,
+            "test_mae": 24.97229363391434,
+            "test_rmse": 30.70768334519065,
+            "epochs": 116
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4748,
+            "test_mae": 31.752277049085603,
+            "test_rmse": 38.696312625438374,
+            "epochs": 127
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3756,
+            "test_mae": 30.134560412714563,
+            "test_rmse": 37.134008689536465,
+            "epochs": 136
+          }
+        ]
       }
     ]
   },

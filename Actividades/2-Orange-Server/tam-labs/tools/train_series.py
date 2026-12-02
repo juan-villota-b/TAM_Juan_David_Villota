@@ -37,17 +37,6 @@ tf.keras.utils.set_random_seed(0)
 ROOT = Path(__file__).resolve().parent.parent
 
 REAL = {
-    "temperatura": {
-        "file": "daily-min-temperatures.csv",
-        "column": 1,
-        "name": "Temperatura mínima diaria",
-        "unit": "°C",
-        "place": "Melbourne, Australia",
-        "source": "Australian Bureau of Meteorology (vía jbrownlee/Datasets)",
-        "period": 365,
-        "w": 30,
-        "h": 14,
-    },
     "pasajeros": {
         "file": "airline-passengers.csv",
         "column": 1,
@@ -58,6 +47,7 @@ REAL = {
         "period": 12,
         "w": 24,
         "h": 12,
+        "windows": [16, 24, 32],
     },
 }
 
@@ -249,22 +239,35 @@ def export(model, kind: str, out: list[tuple[str, np.ndarray]]) -> int:
 def train_real(name: str, out_dir: Path) -> dict:
     cfg = REAL[name]
     y, labels = load_real(name)
-    w, h = cfg["w"], cfg["h"]
+    h = cfg["h"]
+    default_window = cfg["w"]
+    windows = cfg.get("windows", [default_window])
     split = int(len(y) * 0.7)
-    Xn, Yn, _, _ = window_matrix(y[:split], w, h)
-
-    tensors: list[tuple[str, np.ndarray]] = []
-    models = []
-    for kind in KINDS:
-        model, epochs = fit(kind, w, h, Xn, Yn, epochs=350, batch=32)
-        mae, rmse = evaluate_real(model, kind, y, split, w, h)
-        params = export(model, kind, tensors)
-        models.append({"id": kind, "name": LABELS[kind], "params": params,
-                       "test_mae": mae, "test_rmse": rmse, "epochs": epochs})
-        print(f"  {name}/{kind}: {params} params, {epochs} epochs, MAE {mae:.3f}")
-
-    write_blob(out_dir / f"{name}.tamw", tensors)
     (out_dir / cfg["file"]).write_bytes(real_path(name).read_bytes())
+
+    default_models = None
+    variants = []
+    for w in windows:
+        Xn, Yn, _, _ = window_matrix(y[:split], w, h)
+        tensors: list[tuple[str, np.ndarray]] = []
+        models = []
+        for kind in KINDS:
+            model, epochs = fit(kind, w, h, Xn, Yn, epochs=350, batch=32)
+            mae, rmse = evaluate_real(model, kind, y, split, w, h)
+            params = export(model, kind, tensors)
+            models.append({"id": kind, "name": LABELS[kind], "params": params,
+                           "test_mae": mae, "test_rmse": rmse, "epochs": epochs})
+            print(f"  {name}/w{w}/{kind}: {params} params, {epochs} epochs, MAE {mae:.3f}")
+
+        file = f"{name}.tamw" if w == default_window else f"{name}_w{w}.tamw"
+        write_blob(out_dir / file, tensors)
+        variants.append({"window": w, "file": file, "models": models})
+        if w == default_window:
+            default_models = models
+
+    if default_models is None:
+        default_models = variants[0]["models"]
+
     return {
         "id": name,
         "name": cfg["name"],
@@ -273,14 +276,16 @@ def train_real(name: str, out_dir: Path) -> dict:
         "source": cfg["source"],
         "csv": cfg["file"],
         "period": cfg["period"],
-        "window": w,
+        "window": default_window,
+        "windows": windows,
         "horizon": h,
         "split": split,
         "points": int(len(y)),
         "synthetic": False,
         "date_start": labels[0],
         "date_end": labels[-1],
-        "models": models,
+        "models": default_models,
+        "variants": variants,
     }
 
 
@@ -342,6 +347,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--synthetic-only", action="store_true",
                         help="retrain only the synthetic clean-target variants")
+    parser.add_argument("--real-only", action="store_true",
+                        help="retrain only the real series variants and drop retired series")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
@@ -353,6 +360,21 @@ def main() -> int:
             metas = json.loads(path.read_text())
             metas = [m for m in metas if m.get("id") != "sintetica"]
         metas.append(entry)
+        path.write_text(json.dumps(metas, indent=2) + "\n")
+        return 0
+
+    if args.real_only:
+        entries = [train_real(name, args.output) for name in REAL]
+        path = args.output / "series.json"
+        metas = []
+        if path.exists():
+            metas = json.loads(path.read_text())
+        retired = {"temperatura"}
+        ids = {entry["id"] for entry in entries}
+        metas = [m for m in metas if m.get("id") not in ids and m.get("id") not in retired]
+        metas.extend(entries)
+        order = {"pasajeros": 0, "sintetica": 1}
+        metas.sort(key=lambda m: order.get(m.get("id"), 9))
         path.write_text(json.dumps(metas, indent=2) + "\n")
         return 0
 

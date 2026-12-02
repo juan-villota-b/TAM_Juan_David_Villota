@@ -25,10 +25,6 @@ DATA = ROOT / "data"
 def load(name: str) -> np.ndarray:
     import csv
 
-    if name == "temperatura":
-        with (DATA / "daily-min-temperatures.csv").open() as handle:
-            rows = list(csv.reader(handle))[1:]
-        return np.array([float(r[1]) for r in rows], dtype="float64")
     with (DATA / "airline-passengers.csv").open() as handle:
         rows = list(csv.reader(handle))[1:]
     return np.array([float(r[1]) for r in rows], dtype="float64")
@@ -132,7 +128,6 @@ def evaluate(name: str, w: int, h: int, period: int) -> dict:
 
 if __name__ == "__main__":
     out = [
-        evaluate("temperatura", 30, 14, 365),
         evaluate("pasajeros", 24, 12, 12),
     ]
     print(json.dumps(out, indent=2))
