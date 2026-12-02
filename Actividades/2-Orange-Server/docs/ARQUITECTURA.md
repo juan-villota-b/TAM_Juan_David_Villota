@@ -213,7 +213,7 @@ tiempo de entrenamiento. El barrido de learning rate entrena tres veces con
 ## Contenedor
 
 ```
-imagen        tam-labs:1.6.3 · ~10 MB
+imagen        tam-labs:1.6.5 · ~10 MB
 usuario       65532:65532
 rootfs        read-only
 capabilities  todas eliminadas

@@ -1,4 +1,4 @@
-VERSION ?= 1.6.3
+VERSION ?= 1.6.5
 LDFLAGS = -s -w -X main.version=$(VERSION)
 GOFLAGS = -trimpath
 

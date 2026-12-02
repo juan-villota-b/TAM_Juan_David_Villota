@@ -258,6 +258,21 @@
       button.setAttribute("aria-pressed", String(button.dataset.id === id));
     }
     titleHost.textContent = "Cargando…";
+    // Clear the previous dataset immediately: the old comparison table and
+    // bars must not look like results of the newly selected series.
+    state.forecast = null;
+    state.backtest = null;
+    recursiveSection.hidden = true;
+    if (compareHost) compareHost.textContent = "";
+    if (compareSummary) compareSummary.textContent = "";
+    const staleBars = $("#backtest-bars");
+    if (staleBars) staleBars.textContent = "";
+    const staleMeta = $("#bt-meta");
+    if (staleMeta) staleMeta.textContent = "";
+    const staleError = $("#error-svg");
+    if (staleError) staleError.textContent = "";
+    legendHost.textContent = "";
+    statsHost.textContent = "";
 
     state.params = summary.synthetic ? { ...summary.defaults } : null;
     synthPanel.hidden = !summary.synthetic;
@@ -298,6 +313,15 @@
 
     state.forecast = null;
     state.backtest = null;
+    recursiveSection.hidden = true;
+    if (compareHost) compareHost.textContent = "";
+    if (compareSummary) compareSummary.textContent = "";
+    const bars = $("#backtest-bars");
+    if (bars) bars.textContent = "";
+    const btMeta = $("#bt-meta");
+    if (btMeta) btMeta.textContent = "";
+    const errorSvg = $("#error-svg");
+    if (errorSvg) errorSvg.textContent = "";
     renderMeta();
     renderLegend();
     renderAll();
