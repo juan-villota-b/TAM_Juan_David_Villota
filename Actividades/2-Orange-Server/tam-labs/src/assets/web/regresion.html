@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regresión · TAM Labs</title>
+  <meta name="description" content="Una recta y un coseno: ajuste cerrado contra una red pequeña, con curvas de pérdida y comparación de learning rates.">
+  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href=".">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        TAM <small>laboratorio de modelos</small>
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="digitos">Dígitos</a>
+        <a href="series">Series</a>
+        <a href="regresion" aria-current="page">Regresión</a>
+        <a href="modelos">Modelos</a>
+        <a href="agente">Agente</a>
+      </nav>
+      <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="intro">
+        <h1>La recta se resuelve. La red la aproxima.</h1>
+        <p>
+          Dos experimentos del cuaderno, con la misma pregunta: ¿qué aprende un modelo
+          cuando la función es simple? En la recta, mínimos cuadrados da la respuesta
+          exacta con dos coeficientes. En el coseno, el armónico la da con tres si la
+          frecuencia se conoce. La red pequeña tiene que descubrirla desde los puntos.
+        </p>
+        <p>
+          El split por defecto interpola: entrena y prueba mezclando puntos del mismo
+          rango. Cambiá a <strong>extrapolar</strong> para entrenar en la primera parte
+          del dominio y probar en la última: ahí se ve qué modelo generaliza fuera de lo
+          visto.
+        </p>
+      </section>
+
+      <section aria-label="Experimento de regresión">
+        <div class="synth-panel">
+          <div class="synth-head">
+            <h3>Experimento</h3>
+            <div class="seg" id="kind-seg" role="group" aria-label="Función">
+              <button type="button" data-kind="line" aria-pressed="true">Recta</button>
+              <button type="button" data-kind="cosine" aria-pressed="false">Coseno</button>
+            </div>
+          </div>
+
+          <div class="synth-grid" id="line-fields">
+            <div class="field">
+              <span class="field-label">Pendiente m <span class="mono" id="v-m"></span></span>
+              <input type="range" id="p-m" min="-4" max="4" step="0.1" value="2">
+            </div>
+            <div class="field">
+              <span class="field-label">Intercepto b <span class="mono" id="v-b"></span></span>
+              <input type="range" id="p-b" min="-5" max="5" step="0.1" value="1">
+            </div>
+          </div>
+
+          <div class="synth-grid" id="cosine-fields" hidden>
+            <div class="field">
+              <span class="field-label">Amplitud A <span class="mono" id="v-amp"></span></span>
+              <input type="range" id="p-amp" min="0.2" max="3" step="0.1" value="1">
+            </div>
+            <div class="field">
+              <span class="field-label">Frecuencia f <span class="mono" id="v-freq"></span></span>
+              <input type="range" id="p-freq" min="0.5" max="5" step="0.1" value="1.5">
+            </div>
+            <div class="field">
+              <span class="field-label">Fase φ <span class="mono" id="v-phase"></span></span>
+              <input type="range" id="p-phase" min="0" max="6.28" step="0.05" value="0">
+            </div>
+            <div class="field">
+              <span class="field-label">Offset <span class="mono" id="v-offset"></span></span>
+              <input type="range" id="p-offset" min="-3" max="3" step="0.1" value="0">
+            </div>
+          </div>
+
+          <div class="synth-grid">
+            <div class="field">
+              <span class="field-label">Ruido σ <span class="mono" id="v-noise"></span></span>
+              <input type="range" id="p-noise" min="0" max="1" step="0.01" value="0.15">
+            </div>
+            <div class="field">
+              <span class="field-label">Puntos <span class="mono" id="v-points"></span></span>
+              <input type="range" id="p-points" min="80" max="600" step="20" value="220">
+            </div>
+            <div class="field">
+              <span class="field-label">Train <span class="mono" id="v-split"></span></span>
+              <input type="range" id="p-split" min="0.5" max="0.9" step="0.05" value="0.7">
+            </div>
+            <div class="field">
+              <span class="field-label">Learning rate <span class="mono" id="v-lr"></span></span>
+              <input type="range" id="p-lr" min="-4" max="-0.7" step="0.1" value="-2">
+            </div>
+            <div class="field">
+              <span class="field-label">Épocas <span class="mono" id="v-epochs"></span></span>
+              <input type="range" id="p-epochs" min="50" max="900" step="50" value="400">
+            </div>
+          </div>
+
+          <div class="synth-head" style="margin:14px 0 0">
+            <div class="seg" id="split-seg" role="group" aria-label="Tipo de split">
+              <button type="button" data-split="interpolate" aria-pressed="true">Interpolar</button>
+              <button type="button" data-split="extrapolate" aria-pressed="false">Extrapolar</button>
+            </div>
+            <div class="field-row">
+              <span class="muted mono" id="reg-status" role="status" aria-live="polite"></span>
+              <button class="btn" type="button" id="train">Entrenar</button>
+              <button class="btn btn--quiet" type="button" id="compare-lr">Comparar LR</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-top">
+            <div class="chart-title" id="reg-title">Cargando…</div>
+            <div class="legend" id="reg-legend"></div>
+          </div>
+          <div class="plot" id="reg-chart">
+            <svg id="reg-svg" role="img" aria-label="Ajuste de la recta o del coseno"></svg>
+          </div>
+          <div class="note" id="reg-note">
+            La línea oscura es la función verdadera; la punteada, el ajuste cerrado;
+            la de color, la red. Los puntos tenues son entrenamiento y los oscuros, prueba.
+          </div>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div>
+          <div class="section-head">
+            <h2>Pérdida por época</h2>
+            <p>La red se entrena en el servidor, en Go, con Adam y batches completos.</p>
+          </div>
+          <div class="chart-block">
+            <div class="chart-top">
+              <div class="chart-title" id="loss-title">Sin entrenamiento</div>
+              <div class="seg" id="loss-seg" role="group" aria-label="Escala de la pérdida">
+                <button type="button" data-scale="linear" aria-pressed="true">Lineal</button>
+                <button type="button" data-scale="log" aria-pressed="false">Log</button>
+              </div>
+            </div>
+            <div class="error-chart" id="loss-chart">
+              <svg id="loss-svg" role="img" aria-label="Pérdida de entrenamiento y validación"></svg>
+            </div>
+            <div class="legend" id="loss-legend" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-head">
+            <h2>Quién gana</h2>
+            <p>Error en el conjunto de prueba, no en el de entrenamiento.</p>
+          </div>
+          <div class="table-wrap" id="reg-metrics"></div>
+          <div id="lr-table" class="table-wrap" hidden></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="prose">
+          <h2>Cómo leerlo</h2>
+          <p>
+            <strong>Recta.</strong> Dos parámetros alcanzan: pendiente e intercepto. La
+            solución cerrada es exacta; la red tiene 193 parámetros y aproxima. Si el
+            split es por dominio, la red de tanh se aplana fuera del rango de
+            entrenamiento y el ajuste cerrado sigue siendo exacto: ahí está la diferencia
+            entre interpolar y extrapolar.
+          </p>
+          <p>
+            <strong>Coseno.</strong> Si la frecuencia se conoce, el armónico resuelve tres
+            coeficientes y queda en el piso de ruido. La red no recibe la frecuencia: tiene
+            que inferirla de los puntos. Con pocas épocas o un learning rate malo, la curva
+            de pérdida lo muestra antes que cualquier tabla.
+          </p>
+          <p>
+            <strong>Learning rate.</strong> El barrido compara 10⁻³, 10⁻² y 10⁻¹ con las
+            mismas épocas. Un LR demasiado alto rebota; uno demasiado bajo avanza poco. Es
+            el hiperparámetro que el cuaderno menciona y que acá se puede ver.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Regresión 1D · entrenamiento en Go, sin TensorFlow</span>
+      <span>Recta, coseno y comparación con el ajuste cerrado</span>
+    </div>
+  </footer>
+
+  <script src="static/shared.js?v=1.6.1"></script>
+  <script src="static/regresion.js?v=1.6.1"></script>
+</body>
+</html>

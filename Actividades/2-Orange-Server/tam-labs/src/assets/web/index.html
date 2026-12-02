@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAM · Laboratorio de modelos</title>
+  <meta name="description" content="Dos clasificadores de dígitos y un banco de pruebas de series de tiempo, con inferencia propia en Go.">
+  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href=".">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        TAM <small>laboratorio de modelos</small>
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="digitos">Dígitos</a>
+        <a href="series">Series</a>
+        <a href="regresion">Regresión</a>
+        <a href="modelos">Modelos</a>
+        <a href="agente">Agente</a>
+      </nav>
+      <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="intro">
+        <h1>Modelos entrenados que corren sin TensorFlow.</h1>
+        <p>
+          El proyecto de TAM, portado a un binario de Go: los mismos pesos de Keras,
+          la misma precisión, una fracción del peso. Incluye un banco de pruebas de
+          series de tiempo con ventanas móviles y comparación de modelos.
+        </p>
+      </section>
+
+      <section class="section" aria-label="Laboratorios">
+        <div class="landing-links">
+          <a class="landing-link" href="digitos">
+            <span class="arrow">Abrir laboratorio →</span>
+            <h2>Dígitos escritos a mano</h2>
+            <p>Dibujá un número. Dos redes —densa y convolucional— lo clasifican en paralelo y muestran sus 32 filtros y mapas de activación.</p>
+          </a>
+          <a class="landing-link" href="series">
+            <span class="arrow">Abrir laboratorio →</span>
+            <h2>Series de tiempo</h2>
+            <p>Movés una ventana sobre dos series reales y una sintética; DNN, RNN, LSTM y GRU pronostican los siguientes pasos. El coseno limpio y el ruido se separan en la evaluación.</p>
+          </a>
+          <a class="landing-link" href="regresion">
+            <span class="arrow">Abrir laboratorio →</span>
+            <h2>Regresión</h2>
+            <p>Una recta y un coseno: mínimos cuadrados contra una red pequeña, con curvas de pérdida, extrapolación y barrido de learning rate.</p>
+          </a>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div>
+          <h2>Un port, no una captura</h2>
+          <div class="prose prose--tight">
+            <p>
+              La versión original carga TensorFlow y Flask para servir dos modelos de
+              menos de 400 000 parámetros. Acá los pesos se extrajeron una vez a un
+              formato propio de <code>float32</code> y la inferencia se reescribió en Go,
+              incluyendo la convolución, el umbral de Otsu y el centrado por centro de masa.
+            </p>
+            <p>
+              El servidor no interpreta Python en tiempo de ejecución: es un binario
+              estático. El panel mide su propia latencia y la muestra en la página de modelos.
+            </p>
+          </div>
+        </div>
+        <dl class="kv" id="runtime-facts">
+          <div><dt>Pesos</dt><dd id="fact-weights">—</dd></div>
+          <div><dt>Parámetros</dt><dd id="fact-params">—</dd></div>
+          <div><dt>Memoria</dt><dd id="fact-mem">—</dd></div>
+          <div><dt>Latencia densa</dt><dd id="fact-latency">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Los modelos</h2>
+          <p>Dos clasificadores y tres series, cada una con cuatro arquitecturas.</p>
+        </div>
+        <div id="model-brief" class="ledger" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>TAM · Técnicas de Aprendizaje de Máquina · 2026</span>
+      <span>Servido desde <a href="/">orange-server</a> · inferencia en Go, sin TensorFlow</span>
+    </div>
+  </footer>
+
+  <script src="static/shared.js?v=1.6.1"></script>
+  <script src="static/home.js?v=1.6.1"></script>
+</body>
+</html>

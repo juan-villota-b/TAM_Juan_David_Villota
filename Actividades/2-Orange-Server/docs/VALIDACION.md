@@ -129,27 +129,30 @@ números salen de `GET /api/series/backtest` sobre el binario actual.
 | Estacional ingenuo | 35,2 | 41,3 | 51,8 % |
 | Ingenuo | 73,1 | 93,0 | — |
 
-**Sintética — 116 orígenes, 16 pasos, coseno por defecto (2·cos(2πt/48)+2,5, ruido 0,15):**
+**Sintética — 116 orígenes, 16 pasos, ventana 64, coseno por defecto (2·cos(2πt/48)+2,5, ruido 0,15) y objetivo limpio:**
 
-| Modelo | MAE | RMSE | Skill vs ingenuo |
-| --- | --- | --- | --- |
-| Armónico (4 par.) | **0,11** | 0,14 | 91,1 % |
-| Lineal (ridge) | 0,12 | 0,15 | 90,4 % |
-| RNN | 0,34 | 0,50 | 73,2 % |
-| DNN | 0,36 | 0,48 | 71,9 % |
-| LSTM | 0,39 | 0,56 | 69,8 % |
-| GRU | 0,46 | 0,62 | 64,2 % |
-| Ingenuo | 1,28 | 1,59 | — |
+| Modelo | MAE limpia | RMSE | MAE observación | Error/σ | Skill vs ingenuo |
+| --- | --- | --- | --- | --- | --- |
+| Armónico (4 par.) | **0,012** | 0,015 | 0,114 | 0,08 | 99,1 % |
+| Lineal (ridge) | 0,050 | 0,063 | 0,123 | 0,33 | 96,1 % |
+| GRU | 0,106 | 0,141 | 0,154 | 0,70 | 91,7 % |
+| LSTM | 0,113 | 0,149 | 0,160 | 0,76 | 91,1 % |
+| DNN | 0,115 | 0,144 | 0,162 | 0,76 | 91,0 % |
+| RNN | 0,151 | 0,194 | 0,184 | 1,00 | 88,2 % |
+| Ingenuo | 1,273 | 1,581 | 1,277 | 8,49 | — |
 
 En pasajeros la red densa pierde porque la serie crece y el modelo preentrenado
 no extrapola la tendencia; la RNN es la mejor red, pero el lineal reajustado
 gana. El armónico con tendencia tampoco alcanza al ridge: sin dinámica
 autorregresiva no puede seguir el crecimiento. En temperatura el armónico de
 cuatro parámetros gana a las cuatro redes: el ciclo anual explica casi todo y el
-ruido meteorológico pone el piso. En la sintética el armónico baja al piso de
-ruido y el lineal queda muy cerca, porque un coseno puro satisface una
-recurrencia lineal exacta; las redes no bajan de 0,34. La página muestra esos
-resultados tal cual, sin corregirlos.
+ruido meteorológico pone el piso. En la sintética, con la ventana de 64, el
+armónico baja a 0,012 contra la coseno y 0,114 contra la observación; el ridge
+queda en 0,050/0,123. Las redes se reentrenaron contra la coseno limpia y
+quedaron en 0,106–0,151 (error/σ 0,70–1,00): aprendieron la señal y se acercaron
+al piso de ruido. Con ventanas de 32 y 16 empeoran (0,30–0,35 y 0,61–0,72), que
+es el efecto que la página permite explorar. La tabla se calcula con la ventana
+por defecto de 64 puntos.
 
 **Modo recursivo — temperatura, origen 1989-07-02, 400 pasos:**
 
@@ -168,14 +171,17 @@ En recursivo cada modelo entrega un solo paso y se alimenta de su propia salida:
 el error se acumula y el horizonte se extiende hasta 400 pasos. Es el experimento
 del cuaderno de TAM, donde la mejor red a un paso era la peor en bucle. El error
 final no cuenta toda la historia: el ingenuo termina cerca por casualidad, pero
-su MAE es 4,43. En la sintética pasa lo mismo: el armónico (0,11) y el ridge
-(0,12) se mantienen, mientras las redes suben a 1,3–2,1. La latencia de 400 pasos
-medida en el portátil es ~0,11 s; en la placa queda pendiente tras el despliegue.
+su MAE es 4,43. En la sintética pasa lo mismo: el armónico y el ridge se
+mantienen porque se reajustan o evalúan su función, mientras las redes acumulan
+error al realimentarse. La latencia de 400 pasos medida en el portátil es
+~0,11 s; en la placa queda pendiente tras el despliegue.
 
-La ventana es fija por serie (30, 24 y 32 puntos) porque las redes tienen una
-entrada de tamaño fijo; cambiarla exigiría reentrenar cada arquitectura. Lo que
-se mueve es el origen. El armónico asume el período conocido de la serie y no lo
-estima: si el período supuesto se aleja, el ajuste se rompe.
+La ventana se puede mover de 8 a 64 puntos y el horizonte directo llega hasta el
+nativo de cada serie. La sintética tiene variantes de red para 16, 32 y 64
+puntos, con 64 por defecto; en otro ancho, o con un horizonte mayor que 16, las
+redes se ocultan y quedan el ridge, el armónico, el estacional y el ingenuo, que
+se reajustan en cada origen. El armónico asume el período conocido de la serie y
+no lo estima: si el período supuesto se aleja, el ajuste se rompe.
 
 ## Reproducir
 
@@ -183,7 +189,13 @@ estima: si el período supuesto se aleja, el ajuste se rompe.
 cd tam-labs
 make validate          # MNIST
 make validate-series   # DNN/RNN/LSTM/GRU
+cd src && go test ./... # incluye la regresión y la serie limpia
 ```
+
+La regresión no tiene una referencia externa: `go test ./internal/regression`
+verifica que el ajuste cerrado de la recta sea exacto, que el MLP reduzca la
+pérdida, que el armónico con la frecuencia correcta quede en el piso de ruido y
+que la extrapolación fuera del dominio castigue a la red de `tanh`.
 
 Esos comandos comparan contra las referencias guardadas. Para regenerarlas hace
 falta TensorFlow y el proyecto original de MNIST:

@@ -15,9 +15,10 @@ Caddy :80  (host, el único que escucha en la LAN)
 contenedor tam-labs (scratch, usuario 65532)
    ├── net/http + assets embebidos (HTML, CSS, JS, fuentes, KaTeX)
    ├── rag_proxy.go    proxy de /api/agente/* hacia http://tam-rag:8010
-   ├── internal/mnist   inferencia densa y convolucional
-   ├── internal/series  ridge, DNN/RNN/LSTM/GRU y backtest
-   └── internal/tamw    lector de pesos float32
+   ├── internal/mnist      inferencia densa y convolucional
+   ├── internal/series     ridge, DNN/RNN/LSTM/GRU y backtest
+   ├── internal/regression MLP 1D, ajuste cerrado y métricas
+   └── internal/tamw       lector de pesos float32
 
 red interna de Compose (tamnet)
    ├── contenedor tam-rag (Gunicorn)
@@ -45,11 +46,12 @@ src/
 ├── internal/
 │   ├── tamw/            parser del formato de pesos
 │   ├── mnist/           convoluciones, densa, Otsu, centro de masa
-│   └── series/          datos, ridge, DNN/RNN/LSTM/GRU, backtest
+│   ├── series/          datos, ridge, DNN/RNN/LSTM/GRU, backtest
+│   └── regression/      MLP 1D, ajuste cerrado, métricas y pérdida
 ├── cmd/validate/        comparación contra TensorFlow
 └── assets/
     ├── mnist/           dense.tamw (202 KB), conv.tamw (1,5 MB)
-    ├── series/          CSV, 12 modelos TAMW y metadatos
+    ├── series/          CSV, pesos TAMW (variantes 16/32/64) y metadatos
     └── web/             HTML, CSS, JS, muestras, fuentes Plex y KaTeX
 ```
 
@@ -130,8 +132,8 @@ bucle interno lea 32 valores contiguos; las matrices densas se transponen a
    preservando aspecto y centrado por centro de masa en un canvas de 28×28.
 4. La red densa recibe 784 valores en `[0,1]`; la convolucional, la misma imagen
    como 28×28×1. Ambas devuelven softmax sobre 10 clases.
-5. La primera convolución se corta aparte para generar los 32 mapas de activación
-   y los 32 filtros de 3×3 como PNG.
+5. La primera convolución se corta aparte para generar los 32 filtros de 3×3 y
+   sus 32 mapas; la segunda aporta sus 64 mapas de 24×24. Todo se sirve como PNG.
 
 La convolución se paraleliza por canal de salida con `GOMAXPROCS` goroutines. En
 la placa, la convolucional completa tarda 14 ms.
@@ -169,13 +171,22 @@ base correcta, un coseno no necesita una red.
 
 La serie sintética se genera en el servidor con
 `offset + amp·cos(2πt/period + phase) + ruido`, con semilla; el cliente solo
-manda los parámetros. El ancho de ventana es fijo por serie (30, 24 y 32):
-cambiarlo exigiría reentrenar cada red, así que lo que se mueve es el origen.
+manda los parámetros. El servidor devuelve `values` (observación con ruido) y
+`clean` (coseno); el error principal se mide contra `clean` y el error contra
+`values` queda como métrica de ruido copiado. Las redes de la sintética se
+entrenaron contra `clean` y reconstruyen desde la media de la ventana; las de
+las series reales se entrenaron contra la observación y anclan en el último
+valor. La sintética trae variantes preentrenadas para ventanas de 16, 32 y 64
+puntos con horizonte 16; la variante por defecto es 64 y el servidor selecciona
+la que coincide con el ancho pedido. La ventana se puede mover de 8 a 64 puntos;
+en un ancho sin variante, o con un horizonte mayor que 16, las redes se ocultan
+y quedan el ridge, el armónico, el estacional y el ingenuo, que se reajustan en
+cada origen.
 
 El backtest recorre 96 orígenes como máximo (99 en temperatura, 32 en pasajeros,
 116 en la sintética), guarda el error por paso y calcula la banda del 80 % con la
 raíz del error cuadrático medio de cada horizonte. Se cachea por serie,
-parámetros y horizonte.
+parámetros, ventana y horizonte.
 
 La API de pronóstico tiene dos modos. `direct` pide a cada modelo el horizonte
 completo (12, 14 o 16) y usa el backtest para la banda. `recursive` pide un paso
@@ -186,10 +197,26 @@ coeficiente a un paso y el estacional repite el ciclo usando predicciones cuando
 ya no hay observaciones. Los pronósticos recursivos se cachean por serie,
 variante, origen y horizonte.
 
+## Regresión
+
+La vista `/regresion` reproduce las celdas de regresión del cuaderno. El
+servidor genera una recta o un coseno, agrega ruido gaussiano y parte el dominio
+en entrenamiento y prueba. El split puede ser por interpolación (puntos
+mezclados) o por extrapolación (la última parte del dominio queda fuera del
+entrenamiento).
+
+El ajuste cerrado resuelve la recta con dos coeficientes y el coseno con tres
+coeficientes armónicos usando la frecuencia conocida. El MLP
+`1→12→12→1` se entrena en Go con Adam, batches completos y MSE; el endpoint
+`POST /api/regresion/train` devuelve la curva de pérdida de entrenamiento y
+validación, las predicciones sobre una grilla densa, las métricas de prueba y el
+tiempo de entrenamiento. El barrido de learning rate entrena tres veces con
+10⁻³, 10⁻² y 10⁻¹. No hay TensorFlow en el servidor.
+
 ## Contenedor
 
 ```
-imagen        tam-labs:1.4.5 · ~10 MB
+imagen        tam-labs:1.6.1 · ~10 MB
 usuario       65532:65532
 rootfs        read-only
 capabilities  todas eliminadas

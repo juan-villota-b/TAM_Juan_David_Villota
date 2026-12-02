@@ -1,0 +1,98 @@
+{
+  "dense": {
+    "file": "dense.tamw",
+    "tensors": [
+      {
+        "name": "dense.w",
+        "shape": [
+          784,
+          64
+        ]
+      },
+      {
+        "name": "dense.b",
+        "shape": [
+          64
+        ]
+      },
+      {
+        "name": "dense_1.w",
+        "shape": [
+          64,
+          16
+        ]
+      },
+      {
+        "name": "dense_1.b",
+        "shape": [
+          16
+        ]
+      },
+      {
+        "name": "dense_2.w",
+        "shape": [
+          16,
+          10
+        ]
+      },
+      {
+        "name": "dense_2.b",
+        "shape": [
+          10
+        ]
+      }
+    ],
+    "params": 51450,
+    "bytes": 205946
+  },
+  "conv": {
+    "file": "conv.tamw",
+    "tensors": [
+      {
+        "name": "conv2d.w",
+        "shape": [
+          3,
+          3,
+          1,
+          32
+        ]
+      },
+      {
+        "name": "conv2d.b",
+        "shape": [
+          32
+        ]
+      },
+      {
+        "name": "conv2d_1.w",
+        "shape": [
+          3,
+          3,
+          32,
+          64
+        ]
+      },
+      {
+        "name": "conv2d_1.b",
+        "shape": [
+          64
+        ]
+      },
+      {
+        "name": "dense.w",
+        "shape": [
+          36864,
+          10
+        ]
+      },
+      {
+        "name": "dense.b",
+        "shape": [
+          10
+        ]
+      }
+    ],
+    "params": 387466,
+    "bytes": 1550026
+  }
+}

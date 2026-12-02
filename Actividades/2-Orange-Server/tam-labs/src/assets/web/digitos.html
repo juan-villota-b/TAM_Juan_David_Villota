@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dígitos · TAM Labs</title>
+  <meta name="description" content="Clasificación de dígitos escritos a mano con una red densa y una convolucional, en paralelo.">
+  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href=".">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        TAM <small>laboratorio de modelos</small>
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="digitos" aria-current="page">Dígitos</a>
+        <a href="series">Series</a>
+        <a href="regresion">Regresión</a>
+        <a href="modelos">Modelos</a>
+        <a href="agente">Agente</a>
+      </nav>
+      <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="intro">
+        <h1>Escribí un dígito. Dos modelos lo leen.</h1>
+        <p>
+          La red densa recibe 784 píxeles; la convolucional, la misma imagen en 28×28.
+          Ambas devuelven una distribución sobre diez clases. La imagen se normaliza
+          con umbral de Otsu y se centra por su centro de masa, igual que en el cuaderno.
+        </p>
+      </section>
+
+      <section aria-label="Clasificador">
+        <div class="workbench">
+          <div class="pad-side">
+            <div class="pad" id="pad" role="img" aria-label="Área de dibujo">
+              <canvas id="canvas" width="640" height="640"></canvas>
+              <div class="pad-hint" id="pad-hint">
+                <span>Dibujá un número del 0 al 9</span>
+                <span><kbd>clic</kbd> o tocá y arrastrá</span>
+              </div>
+            </div>
+            <div class="pad-tools">
+              <button class="btn" type="button" id="clear">Borrar</button>
+              <button class="btn" type="button" id="sample">Ejemplo</button>
+              <button class="btn" type="button" id="upload-btn">Subir imagen</button>
+              <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden>
+            </div>
+            <p class="muted status-line" id="status" role="status" aria-live="polite"></p>
+            <p class="error-box" id="error" role="alert" hidden></p>
+            <p class="muted pad-note">
+              El trazo viaja como PNG y se procesa en memoria. Nada se escribe en disco.
+            </p>
+          </div>
+
+          <div class="result-side">
+            <div class="empty-state" id="empty">
+              <strong style="color:var(--ink-2);font-weight:600">Todavía no hay una imagen</strong>
+              <span>El resultado aparece acá en cuanto sueltes el trazo.</span>
+            </div>
+
+            <div id="result" class="result-body" hidden>
+              <div class="result-head">
+                <h2 class="result-title">Predicción</h2>
+                <span class="mono muted timing" id="timing"></span>
+              </div>
+
+              <div class="model-grid">
+                <section class="model-cell" id="cell-dense">
+                  <h3>Red densa <span>784 → 64 → 16 → 10</span></h3>
+                  <div class="digit-out"><b data-role="digit">—</b><small data-role="conf">confianza —</small></div>
+                  <div class="probs" data-role="probs" aria-label="Probabilidad por dígito"></div>
+                </section>
+                <section class="model-cell" id="cell-conv">
+                  <h3>Convolucional <span>32 y 64 filtros 3×3</span></h3>
+                  <div class="digit-out"><b data-role="digit">—</b><small data-role="conf">confianza —</small></div>
+                  <div class="probs" data-role="probs" aria-label="Probabilidad por dígito"></div>
+                </section>
+              </div>
+
+              <div class="input-view">
+                <figure>
+                  <img id="processed" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Imagen normalizada a 28 por 28 píxeles" width="84" height="84">
+                  <figcaption>entrada 28×28</figcaption>
+                </figure>
+                <p class="meta-line">
+                  El trazo se recorta, se escala a una caja de 20×20 y se centra por masa.
+                  El modelo nunca ve tu imagen original.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="visual-section" hidden>
+        <div class="section-head">
+          <h2>Lo que ven las convoluciones</h2>
+          <p>Los 32 filtros de la primera capa, sus mapas de activación y los 64 mapas de la segunda.</p>
+        </div>
+        <div class="viz-grid">
+          <figure>
+            <img id="conv-maps" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="32 mapas de activación de la primera convolución">
+            <figcaption>Activaciones de la primera capa. Cada celda se estira a su propio rango.</figcaption>
+          </figure>
+          <figure>
+            <img id="conv-filters" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="32 filtros de 3 por 3 de la primera convolución">
+            <figcaption>Los filtros de 3×3. Los claros responden a trazos; los oscuros, a fondo.</figcaption>
+          </figure>
+          <figure>
+            <img id="conv2-maps" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="64 mapas de activación de la segunda convolución">
+            <figcaption>Activaciones de la segunda capa: 64 mapas de 24×24 sobre los 32 mapas anteriores.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="note note--flush">
+          <strong>Cómo se lee.</strong> La barra azul marca la clase ganadora. La confianza es la
+          probabilidad de esa clase, no una medida de corrección: un 99 % en un 7 puede estar
+          equivocado si el trazo se parece a un 1. La red densa tiene 51 450 parámetros; la
+          convolucional, 387 466.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>MNIST · 60 000 imágenes de entrenamiento, 10 000 de prueba</span>
+      <span>Precisión medida: 97,13 % densa · 98,70 % convolucional</span>
+    </div>
+  </footer>
+
+  <script src="static/shared.js?v=1.6.1"></script>
+  <script src="static/digitos.js?v=1.6.1"></script>
+</body>
+</html>

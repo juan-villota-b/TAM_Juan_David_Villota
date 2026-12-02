@@ -1,0 +1,2 @@
+# Respaldo diario de la base RAG y limpieza de respaldos de más de 7 días.
+17 3 * * * root /srv/apps/tam-labs/deploy/backup.sh >> /var/log/tam-backup.log 2>&1

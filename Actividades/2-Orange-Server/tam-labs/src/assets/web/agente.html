@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agente · TAM Labs</title>
+  <meta name="description" content="Agente RAG: subí varios PDFs y preguntá con respuestas fundamentadas y citas por documento y página.">
+  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="stylesheet" href="static/agente.css?v=20261209">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css?v=20261209">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+</head>
+<body class="page-agente">
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href=".">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        TAM <small>laboratorio de modelos</small>
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="digitos">Dígitos</a>
+        <a href="series">Series</a>
+        <a href="regresion">Regresión</a>
+        <a href="modelos">Modelos</a>
+        <a href="agente" aria-current="page">Agente</a>
+      </nav>
+      <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap agent-wrap">
+      <section class="agent-masthead">
+        <div class="agent-masthead-main">
+          <p class="agent-kicker">Agente RAG <span aria-hidden="true">/</span> tus documentos</p>
+          <h1>Preguntá sobre tus PDFs.</h1>
+          <p class="agent-lede">Subí uno o varios documentos, elegí quién responde y citá la página exacta.</p>
+          <div class="agent-badges">
+            <span class="badge" id="rag-badge" data-state="wait">RAG comprobando…</span>
+            <span class="badge" id="chat-badge">OpenCode Go · beam-free</span>
+            <span class="badge" id="embedding-badge">qwen3-embedding:0.6b · vectores</span>
+          </div>
+        </div>
+        <div class="agent-masthead-side">
+          <div class="agent-session" title="Cada dispositivo guarda su propia sesión; este identificador la distingue.">
+            <div class="agent-session-head">
+              <span class="agent-session-label">Sesión de este dispositivo</span>
+              <div class="agent-session-actions">
+                <button class="btn btn--quiet agent-session-previous" type="button" id="session-previous" hidden>Volver</button>
+                <button class="btn btn--quiet agent-session-copy" type="button" id="session-copy">Copiar</button>
+              </div>
+            </div>
+            <code id="session-id">—</code>
+            <span class="agent-session-hint muted">Se sincroniza entre las pestañas de este dispositivo.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="agent-workbench" id="workbench" aria-label="Agente RAG">
+        <aside class="agent-rail" aria-label="Biblioteca y modelos">
+          <div class="agent-tabs" role="tablist" aria-label="Documentos y modelos">
+            <button
+              class="agent-tab"
+              id="tab-docs"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-docs"
+              data-tab="docs"
+            >
+              Documentos
+              <span class="agent-tab-count" id="docs-count">0 PDFs</span>
+            </button>
+            <button
+              class="agent-tab"
+              id="tab-models"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-models"
+              data-tab="models"
+              tabindex="-1"
+            >
+              Modelos
+              <span class="agent-models-dot" id="models-dot" data-state="wait" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="agent-panels">
+            <section
+              class="agent-tabpanel"
+              id="panel-docs"
+              role="tabpanel"
+              aria-labelledby="tab-docs"
+            >
+              <div class="agent-preset">
+                <div class="agent-preset-copy">
+                  <strong>Biblioteca de circuitos</strong>
+                  <span class="muted" id="preset-hint">Comprobando…</span>
+                </div>
+                <button class="btn agent-preset-button" type="button" id="load-circuits" disabled>Cargar</button>
+              </div>
+
+              <div
+                class="agent-drop"
+                id="drop"
+                role="button"
+                tabindex="0"
+                aria-label="Subir uno o varios PDFs"
+              >
+                <span class="agent-drop-plus" aria-hidden="true">+</span>
+                <span class="agent-drop-text">
+                  <strong>Arrastrá PDFs acá</strong>
+                  <span class="muted">o hacé clic para elegirlos</span>
+                  <span class="agent-drop-limits mono muted">10 PDFs · 25 MB · 400 páginas</span>
+                </span>
+                <input id="files" type="file" accept="application/pdf,.pdf" multiple hidden>
+              </div>
+
+              <p class="status-line muted" id="upload-status" role="status" aria-live="polite"></p>
+              <p class="error-box" id="upload-error" role="alert" hidden></p>
+
+              <ul class="agent-doc-list" id="doc-list" aria-live="polite"></ul>
+
+              <details class="agent-privacy">
+                <summary>Privacidad y envío</summary>
+                <p class="agent-note muted">
+                  Los PDFs se indexan en el PC. Si elegís embeddings locales, no salen; si
+                  elegís un modelo remoto, los fragmentos también se envían a OpenCode Go
+                  para generar los vectores. Para redactar se envían los fragmentos recuperados.
+                </p>
+              </details>
+            </section>
+
+            <section
+              class="agent-tabpanel"
+              id="panel-models"
+              role="tabpanel"
+              aria-labelledby="tab-models"
+              hidden
+            >
+              <div class="agent-models">
+                <div class="agent-models-head">
+                  <div>
+                    <h2>Modelos de esta sesión</h2>
+                    <p class="muted">Elegí quién responde y quién indexa.</p>
+                  </div>
+                  <button class="btn btn--quiet agent-models-refresh" type="button" id="models-refresh">Actualizar</button>
+                </div>
+                <div class="agent-field">
+                  <div class="agent-field-head">
+                    <label class="field-label" for="chat-model">Chat</label>
+                    <span class="agent-field-current" id="chat-current">—</span>
+                  </div>
+                  <div class="agent-select-wrap">
+                    <select id="chat-model" aria-label="Modelo de chat">
+                      <option value="" disabled selected>Cargando modelos…</option>
+                    </select>
+                  </div>
+                  <p class="agent-field-hint muted">Genera la respuesta con los fragmentos recuperados.</p>
+                </div>
+                <div class="agent-field">
+                  <div class="agent-field-head">
+                    <label class="field-label" for="embedding-model">Embeddings</label>
+                    <span class="agent-field-current" id="embedding-current">—</span>
+                  </div>
+                  <div class="agent-select-wrap">
+                    <select id="embedding-model" aria-label="Modelo de embeddings">
+                      <option value="" disabled selected>Cargando modelos…</option>
+                    </select>
+                  </div>
+                  <p class="agent-field-hint muted" id="embedding-hint">Indexa y busca. Cambiarlo reindexa todas las sesiones y desactiva la biblioteca si no es text-embedding-3-small.</p>
+                </div>
+                <div class="agent-local">
+                  <div class="agent-local-head">
+                    <div>
+                      <h3>
+                        <span class="agent-models-dot" id="local-dot" data-state="wait" aria-hidden="true"></span>
+                        Ollama en tu PC
+                      </h3>
+                      <p class="muted" id="local-hint">Comprobando el PC…</p>
+                    </div>
+                    <button class="btn btn--quiet" type="button" id="local-toggle" disabled>Conectar</button>
+                  </div>
+                </div>
+                <p class="status-line muted" id="model-status" role="status" aria-live="polite">Cargando modelos…</p>
+                <div
+                  class="agent-models-progress"
+                  id="models-progress"
+                  role="progressbar"
+                  aria-label="Progreso de la reindexación"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  hidden
+                ><span></span></div>
+              </div>
+            </section>
+          </div>
+        </aside>
+
+        <section class="agent-chat" aria-label="Chat del agente">
+          <div class="agent-chat-head">
+            <div>
+              <h2>Chat</h2>
+              <p class="mono muted" id="chat-status">sin documentos</p>
+            </div>
+            <div class="agent-head-actions">
+              <button class="btn btn--quiet" type="button" id="chat-expand" aria-pressed="false">Expandir</button>
+              <button class="btn btn--quiet" type="button" id="clear-chat" title="Borra el chat y los PDFs de esta sesión">Limpiar sesión</button>
+            </div>
+          </div>
+
+          <div class="agent-messages" id="messages" aria-live="polite"></div>
+
+          <div class="agent-chat-foot">
+            <div class="agent-suggestions" id="suggestions">
+              <button type="button" class="chip" data-question="¿De qué trata el documento?" data-mode="overview">Resumen</button>
+              <button type="button" class="chip" data-question="Resumí los puntos principales." data-mode="overview">Puntos clave</button>
+              <button type="button" class="chip" data-question="¿Qué conclusión saca el documento?" data-mode="overview">Conclusión</button>
+              <button type="button" class="chip" data-question="Compará los documentos." data-mode="overview">Comparar</button>
+            </div>
+
+            <form class="agent-composer" id="chat-form">
+              <label class="sr-only" for="question">Pregunta sobre los documentos</label>
+              <textarea
+                id="question"
+                rows="1"
+                maxlength="2000"
+                placeholder="Preguntá sobre tus PDFs…"
+                required
+              ></textarea>
+              <button class="btn btn--primary" type="submit" id="send">Preguntar</button>
+            </form>
+            <p class="agent-foot muted">
+              <kbd>Enter</kbd> envía · <kbd>Shift</kbd> + <kbd>Enter</kbd> agrega una línea.
+              El agente responde con el contenido de tus PDFs.
+            </p>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>TAM · Técnicas de Aprendizaje de Máquina · 2026</span>
+      <span>RAG · índice local · generación OpenCode Go · proxy desde <a href="/">orange-server</a></span>
+    </div>
+  </footer>
+
+  <script src="static/vendor/katex/katex.min.js?v=20261209"></script>
+  <script src="static/shared.js?v=1.6.1"></script>
+  <script src="static/agente.js?v=1.6.1"></script>
+</body>
+</html>

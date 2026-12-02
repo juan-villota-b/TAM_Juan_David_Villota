@@ -1,0 +1,302 @@
+[
+  {
+    "id": "temperatura",
+    "name": "Temperatura m\u00ednima diaria",
+    "unit": "\u00b0C",
+    "place": "Melbourne, Australia",
+    "source": "Australian Bureau of Meteorology (v\u00eda jbrownlee/Datasets)",
+    "csv": "daily-min-temperatures.csv",
+    "period": 365,
+    "window": 30,
+    "horizon": 14,
+    "split": 2555,
+    "points": 3650,
+    "synthetic": false,
+    "date_start": "1981-01-01",
+    "date_end": "1990-12-31",
+    "models": [
+      {
+        "id": "dnn",
+        "name": "DNN",
+        "params": 7054,
+        "test_mae": 2.1991034858718685,
+        "test_rmse": 2.8372763849891496,
+        "epochs": 23
+      },
+      {
+        "id": "rnn",
+        "name": "RNN",
+        "params": 1550,
+        "test_mae": 2.1815678033637,
+        "test_rmse": 2.8132971713512593,
+        "epochs": 23
+      },
+      {
+        "id": "lstm",
+        "name": "LSTM",
+        "params": 4814,
+        "test_mae": 2.1522600215582446,
+        "test_rmse": 2.7818788213041175,
+        "epochs": 24
+      },
+      {
+        "id": "gru",
+        "name": "GRU",
+        "params": 3822,
+        "test_mae": 2.145066050285985,
+        "test_rmse": 2.7797298346715884,
+        "epochs": 24
+      }
+    ]
+  },
+  {
+    "id": "pasajeros",
+    "name": "Pasajeros a\u00e9reos mensuales",
+    "unit": "miles de pasajeros",
+    "place": "1949\u20131960",
+    "source": "Box & Jenkins (1976), v\u00eda jbrownlee/Datasets",
+    "csv": "airline-passengers.csv",
+    "period": 12,
+    "window": 24,
+    "horizon": 12,
+    "split": 100,
+    "points": 144,
+    "synthetic": false,
+    "date_start": "1949-01",
+    "date_end": "1960-12",
+    "models": [
+      {
+        "id": "dnn",
+        "name": "DNN",
+        "params": 6540,
+        "test_mae": 33.23570972158516,
+        "test_rmse": 40.00192153457109,
+        "epochs": 142
+      },
+      {
+        "id": "rnn",
+        "name": "RNN",
+        "params": 1484,
+        "test_mae": 24.696919477928727,
+        "test_rmse": 30.614482391314304,
+        "epochs": 132
+      },
+      {
+        "id": "lstm",
+        "name": "LSTM",
+        "params": 4748,
+        "test_mae": 30.109646639945936,
+        "test_rmse": 36.71702062091769,
+        "epochs": 214
+      },
+      {
+        "id": "gru",
+        "name": "GRU",
+        "params": 3756,
+        "test_mae": 31.117197144475565,
+        "test_rmse": 36.73524342902142,
+        "epochs": 243
+      }
+    ]
+  },
+  {
+    "id": "sintetica",
+    "name": "Serie sint\u00e9tica",
+    "unit": "",
+    "place": "coseno con ruido",
+    "source": "generador incluido en el servidor",
+    "csv": "",
+    "period": 0,
+    "window": 64,
+    "horizon": 16,
+    "anchor": "mean",
+    "windows": [
+      16,
+      32,
+      64
+    ],
+    "split": 240,
+    "points": 720,
+    "synthetic": true,
+    "defaults": {
+      "amp": 2.0,
+      "period": 48.0,
+      "phase": 0.0,
+      "noise": 0.15,
+      "offset": 2.5,
+      "seed": 42
+    },
+    "ranges": {
+      "amp": [
+        0.5,
+        3.0
+      ],
+      "period": [
+        24.0,
+        120.0
+      ],
+      "phase": [
+        0.0,
+        6.283185307179586
+      ],
+      "noise": [
+        0.0,
+        0.8
+      ],
+      "offset": [
+        0.0,
+        5.0
+      ]
+    },
+    "models": [
+      {
+        "id": "dnn",
+        "name": "DNN",
+        "params": 9360,
+        "test_mae": 0.20137968207312867,
+        "test_rmse": 0.3087968023382108,
+        "epochs": 0
+      },
+      {
+        "id": "rnn",
+        "name": "RNN",
+        "params": 1616,
+        "test_mae": 0.21786464867195726,
+        "test_rmse": 0.32511671695778693,
+        "epochs": 0
+      },
+      {
+        "id": "lstm",
+        "name": "LSTM",
+        "params": 4880,
+        "test_mae": 0.19808556822057924,
+        "test_rmse": 0.3038663129301865,
+        "epochs": 0
+      },
+      {
+        "id": "gru",
+        "name": "GRU",
+        "params": 3888,
+        "test_mae": 0.19777046666343068,
+        "test_rmse": 0.3047377285828396,
+        "epochs": 0
+      }
+    ],
+    "variants": [
+      {
+        "window": 16,
+        "file": "sintetica_w16.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 6288,
+            "test_mae": 1.2761885375575444,
+            "test_rmse": 1.8416152864608348,
+            "epochs": 0
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1616,
+            "test_mae": 1.2776053325422014,
+            "test_rmse": 1.8568766053834311,
+            "epochs": 0
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4880,
+            "test_mae": 1.2453673451649694,
+            "test_rmse": 1.8332421587384673,
+            "epochs": 0
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3888,
+            "test_mae": 1.221409424556564,
+            "test_rmse": 1.795514868097804,
+            "epochs": 0
+          }
+        ]
+      },
+      {
+        "window": 32,
+        "file": "sintetica.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 7312,
+            "test_mae": 0.5500837706851933,
+            "test_rmse": 0.8238863993808114,
+            "epochs": 0
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1616,
+            "test_mae": 0.5633606387273709,
+            "test_rmse": 0.8217074474242414,
+            "epochs": 0
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4880,
+            "test_mae": 0.5279205941288017,
+            "test_rmse": 0.7992751141743925,
+            "epochs": 0
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3888,
+            "test_mae": 0.5452930621958992,
+            "test_rmse": 0.8057604123126768,
+            "epochs": 0
+          }
+        ]
+      },
+      {
+        "window": 64,
+        "file": "sintetica_w64.tamw",
+        "models": [
+          {
+            "id": "dnn",
+            "name": "DNN",
+            "params": 9360,
+            "test_mae": 0.20137968207312867,
+            "test_rmse": 0.3087968023382108,
+            "epochs": 0
+          },
+          {
+            "id": "rnn",
+            "name": "RNN",
+            "params": 1616,
+            "test_mae": 0.21786464867195726,
+            "test_rmse": 0.32511671695778693,
+            "epochs": 0
+          },
+          {
+            "id": "lstm",
+            "name": "LSTM",
+            "params": 4880,
+            "test_mae": 0.19808556822057924,
+            "test_rmse": 0.3038663129301865,
+            "epochs": 0
+          },
+          {
+            "id": "gru",
+            "name": "GRU",
+            "params": 3888,
+            "test_mae": 0.19777046666343068,
+            "test_rmse": 0.3047377285828396,
+            "epochs": 0
+          }
+        ]
+      }
+    ]
+  }
+]

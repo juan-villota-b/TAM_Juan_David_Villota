@@ -11,7 +11,8 @@ backups/
 *.dump
 
 # Artefactos de build y entornos
-tam-labs
+# El código de tam-labs se versiona; sus binarios, datos y referencias se
+# ignoran en tam-labs/.gitignore.
 tam-labs-arm64
 .venv/
 __pycache__/

@@ -1,0 +1,121 @@
+services:
+  tam-db:
+    image: pgvector/pgvector:pg17
+    container_name: tam-db
+    restart: unless-stopped
+    env_file:
+      - ./db.env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=20
+      - -c
+      - wal_compression=on
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    networks:
+      - tamnet
+    shm_size: "256mb"
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  tam-rag:
+    image: tam-rag:1.5.0
+    build:
+      context: ./rag-service
+    container_name: tam-rag
+    restart: unless-stopped
+    env_file:
+      - ./rag.env
+    environment:
+      RAG_DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    networks:
+      - tamnet
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.5
+    depends_on:
+      tam-db:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/live', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  tam-labs:
+    image: tam-labs:1.6.1
+    build:
+      context: .
+    container_name: tam-labs
+    restart: unless-stopped
+    command: ["-addr", "0.0.0.0:8003"]
+    environment:
+      GOMEMLIMIT: "96MiB"
+      RAG_BASE_URL: http://tam-rag:8010
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      tam-rag:
+        condition: service_healthy
+    networks:
+      - tamnet
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "/tam-labs", "-healthcheck", "-probe", "127.0.0.1:8003"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+networks:
+  tamnet:

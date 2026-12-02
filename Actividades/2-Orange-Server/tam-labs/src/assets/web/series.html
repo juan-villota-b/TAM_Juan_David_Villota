@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Series de tiempo · TAM Labs</title>
+  <meta name="description" content="Ventanas móviles, pronóstico a varios pasos y comparación de modelos sobre series reales.">
+  <link rel="stylesheet" href="static/app.css?v=1.6.1">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href=".">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        TAM <small>laboratorio de modelos</small>
+      </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="digitos">Dígitos</a>
+        <a href="series" aria-current="page">Series</a>
+        <a href="regresion">Regresión</a>
+        <a href="modelos">Modelos</a>
+        <a href="agente">Agente</a>
+      </nav>
+      <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="intro">
+        <h1>Mové la ventana. Mirá qué predice cada modelo.</h1>
+        <p>
+          La ventana es la única entrada: sus últimos <span id="w-lede">30</span> valores
+          observados. El origen es su borde derecho. Todo lo que está después del origen
+          es futuro conocido, así que el error se puede medir sin trampa.
+        </p>
+        <p>
+          En la serie sintética se separan dos cosas: la <strong>coseno limpia</strong>,
+          que es la señal que queremos recuperar, y la <strong>observación con ruido</strong>,
+          que es lo único que ven los modelos. El error principal se mide contra la coseno;
+          el error contra la observación muestra cuánto ruido copió cada modelo.
+        </p>
+        <p>
+          Hay dos formas de pronosticar. En <strong>directo</strong> cada red devuelve
+          varios pasos de una sola vez. En <strong>recursivo</strong> devuelve uno solo y
+          se alimenta de su propia salida: el error se acumula y la curva lo muestra.
+          El modelo <strong>armónico</strong> ajusta un coseno con el período conocido
+          usando cuatro coeficientes, y sirve de contraste contra las redes.
+        </p>
+      </section>
+
+      <section aria-label="Banco de series">
+        <div class="controls">
+          <div class="field">
+            <span class="field-label">Serie</span>
+            <div class="seg" id="dataset-seg" role="group" aria-label="Serie de tiempo"></div>
+          </div>
+          <div class="field">
+            <span class="field-label">Modo</span>
+            <div class="seg" id="mode-seg" role="group" aria-label="Modo de pronóstico">
+              <button type="button" data-mode="direct" aria-pressed="true">Directo</button>
+              <button type="button" data-mode="recursive" aria-pressed="false">Recursivo</button>
+            </div>
+          </div>
+          <div class="field" style="min-width:170px">
+            <span class="field-label">Ventana <span id="window-label" class="mono"></span></span>
+            <input type="range" id="window" min="8" max="64" value="32" step="1">
+          </div>
+          <div class="field" style="flex:1;min-width:220px">
+            <span class="field-label">Origen <span id="origin-label" class="mono"></span></span>
+            <input type="range" id="origin" min="0" max="100" value="0" step="1">
+          </div>
+          <div class="field" style="min-width:190px">
+            <span class="field-label">Horizonte <span id="horizon-label" class="mono"></span></span>
+            <input type="range" id="horizon" min="1" max="14" value="14" step="1">
+          </div>
+          <button class="btn btn--quiet" type="button" id="reset">Reiniciar</button>
+        </div>
+
+        <div class="synth-panel" id="synth-panel" hidden>
+          <div class="synth-head">
+            <h3>Generador del coseno</h3>
+            <button class="btn btn--quiet" type="button" id="p-reseed">Regenerar ruido</button>
+          </div>
+          <div class="synth-grid">
+            <div class="field">
+              <span class="field-label">Amplitud <span class="mono" id="v-amp"></span></span>
+              <input type="range" id="p-amp" aria-label="Amplitud">
+            </div>
+            <div class="field">
+              <span class="field-label">Período <span class="mono" id="v-period"></span></span>
+              <input type="range" id="p-period" aria-label="Período en puntos">
+            </div>
+            <div class="field">
+              <span class="field-label">Fase <span class="mono" id="v-phase"></span></span>
+              <input type="range" id="p-phase" aria-label="Fase en radianes">
+            </div>
+            <div class="field">
+              <span class="field-label">Ruido <span class="mono" id="v-noise"></span></span>
+              <input type="range" id="p-noise" aria-label="Amplitud del ruido">
+            </div>
+            <div class="field">
+              <span class="field-label">Offset <span class="mono" id="v-offset"></span></span>
+              <input type="range" id="p-offset" aria-label="Nivel medio">
+            </div>
+          </div>
+          <p class="muted synth-note">
+            La coseno limpia es el objetivo; los puntos son la observación con ruido.
+            Las redes tienen variantes preentrenadas para
+            <span id="w-synth">16, 32 y 64</span> puntos; con otra ventana se ocultan y
+            quedan el ridge, el armónico y los baselines, que se reajustan en cada origen.
+          </p>
+        </div>
+
+        <div class="chart-block">
+          <div class="chart-top">
+            <div class="chart-title" id="chart-title">Cargando…</div>
+            <div class="legend" id="legend" role="group" aria-label="Modelos"></div>
+          </div>
+          <div class="plot" id="detail">
+            <svg id="detail-svg" role="img" aria-label="Detalle de la ventana y el pronóstico"></svg>
+          </div>
+          <div class="nav-strip" id="overview" aria-hidden="true">
+            <svg id="overview-svg"></svg>
+          </div>
+          <div class="stat-strip" id="stats"></div>
+        </div>
+        <p class="note" id="chart-note">
+          <strong>Línea oscura:</strong> la serie (en la sintética, la coseno limpia).
+          <strong>Puntos tenues:</strong> observación con ruido, solo en la sintética.
+          <strong>Arrastrá</strong> la franja azul sobre la tira
+          inferior, o usá las flechas del teclado con el control de origen.
+          <span id="mode-hint">El área sombreada del gráfico es la banda del 80 % del
+          modelo lineal.</span>
+        </p>
+      </section>
+
+      <section class="section" id="recursive-section" hidden>
+        <div class="section-head">
+          <h2>Recursivo: el modelo se escucha a sí mismo</h2>
+          <p>
+            Cada predicción vuelve a entrar como entrada y la ventana deja de ser
+            observada. El error absoluto a cada distancia muestra qué modelo sobrevive
+            sin datos nuevos y cuál se derrumba.
+          </p>
+        </div>
+        <div class="chart-block">
+          <div class="chart-top">
+            <div class="chart-title" id="rec-title">Error absoluto acumulado</div>
+            <div class="seg" id="scale-seg" role="group" aria-label="Escala del eje vertical">
+              <button type="button" data-scale="linear" aria-pressed="true">Lineal</button>
+              <button type="button" data-scale="log" aria-pressed="false">Log</button>
+            </div>
+          </div>
+          <div class="plot" id="rec-chart">
+            <svg id="rec-svg" role="img" aria-label="Error absoluto del pronóstico recursivo"></svg>
+          </div>
+        </div>
+        <div class="note">
+          <strong>Sin realimentación no hay deriva.</strong> En directo cada red devuelve
+          <span id="h-note">14</span> pasos de una vez. En recursivo solo entrega el
+          siguiente y el resto se construye con sus propias salidas. El armónico no se
+          realimenta: evalúa su función en cada paso y por eso su curva queda plana.
+          La línea punteada marca el horizonte del modo directo; cuando el pronóstico
+          supera los 80 pasos, la línea gruesa es una media móvil y la tenue el error crudo.
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Validación con origen móvil</h2>
+          <p>Cada modelo se evalúa en los mismos orígenes de la región de prueba. El error se mide en unidades de la serie.</p>
+        </div>
+        <div class="backtest">
+          <div>
+            <div class="bar-head" aria-hidden="true">
+              <span>Modelo</span><span></span><span class="num">par.</span><span class="num">MAE</span>
+            </div>
+            <div id="backtest-bars" aria-live="polite"></div>
+            <p class="muted mono bt-meta" id="bt-meta"></p>
+          </div>
+          <div>
+            <h3 class="mb-10">Error absoluto por paso</h3>
+            <div class="error-chart" id="error-chart">
+              <svg id="error-svg" role="img" aria-label="Error absoluto medio por horizonte"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <strong>Sin fuga de información.</strong> El modelo lineal y el armónico se reajustan
+          en cada origen usando solo lo observado hasta ese punto. Las cuatro redes se
+          entrenaron una sola vez fuera del servidor —en las reales contra la observación
+          y en la sintética contra la coseno limpia, con un conjunto de cosenos generados—
+          y no se reentrenan durante la prueba. El MAE, el RMSE y el MASE se calculan
+          contra el objetivo limpio; la columna de observación mide cuánto del ruido copió
+          cada modelo.
+        </div>
+      </section>
+
+      <section class="section" id="compare-section">
+        <div class="section-head">
+          <h2>Comparación completa</h2>
+          <p>
+            Todos los modelos sobre los mismos orígenes. El MAE principal se mide contra
+            la coseno limpia; la columna de observación dice cuánto se acercan a la
+            realización ruidosa. El cociente <strong>error/σ</strong> lo resume:
+            0 es señal perfecta, 1 es un error del tamaño del ruido y más de 1 es
+            peor que el ruido.
+          </p>
+        </div>
+        <p class="muted mono compare-summary" id="compare-summary"></p>
+        <div class="table-wrap" id="compare-wrap">
+          <div id="compare-table"></div>
+        </div>
+      </section>
+
+      <section class="section split">
+        <div class="prose">
+          <h2>Qué hace cada modelo</h2>
+          <p>
+            <strong>Las cuatro redes</strong> reciben la misma ventana normalizada de
+            observaciones. En modo directo devuelven los siguientes
+            <span id="h-prose">14</span> pasos; en recursivo devuelven uno solo y se
+            realimentan. Se entrenaron una sola vez, fuera del servidor: en la sintética
+            contra la coseno limpia y en las series reales contra la observación. La
+            evaluación contra la coseno mide cuánto se acercan a la señal y cuánto al ruido.
+            En la sintética hay variantes para ventanas de 16, 32 y 64 puntos; con otra
+            ventana se ocultan y quedan los modelos que se reajustan en cada origen.
+          </p>
+          <p>
+            <strong>DNN:</strong> dos capas densas de 64 unidades. No tiene memoria de la
+            secuencia: ve la ventana como un vector.
+          </p>
+          <p>
+            <strong>RNN, LSTM y GRU:</strong> 32 unidades recurrentes. Leen la ventana paso a
+            paso; LSTM y GRU agregan compuertas para retener o descartar información. La
+            comparación muestra si esa memoria ayuda en esta serie.
+          </p>
+          <p>
+            <strong>Lineal (ridge):</strong> una regresión sobre los <span id="w-prose">30</span> rezagos,
+            reajustada en cada origen con hasta 730 observaciones. Es el modelo que se adapta más rápido.
+          </p>
+          <p>
+            <strong>Armónico (ω fija):</strong> ajusta nivel, tendencia, coseno y seno con el
+            período conocido de la serie —365 días, 12 meses o el del deslizador—. Son cuatro
+            coeficientes resueltos por mínimos cuadrados en cada origen. Es el experimento de
+            la celda de Fourier del cuaderno: con la base correcta, un coseno no necesita una
+            red profunda. Si el período está mal, el ajuste se rompe.
+          </p>
+          <p>
+            <strong>Baselines:</strong> el ingenuo repite el último valor; el estacional repite
+            el mismo punto del ciclo anterior. Si una red no les gana, no aprendió nada útil.
+          </p>
+          <p>
+            <strong>Cómo leer la comparación.</strong> El armónico y el estacional reciben
+            el período verdadero: son oráculos, no modelos que lo descubren. El ridge se
+            reajusta en cada origen con más historia que la ventana. Las redes solo ven la
+            ventana. Por eso la tabla los separa por grupo.
+          </p>
+        </div>
+        <dl class="kv" id="dataset-meta"></dl>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span id="source-line">Series de dominio público y generador sintético</span>
+      <span>Pronóstico calculado en el servidor, en Go</span>
+    </div>
+  </footer>
+
+  <script src="static/shared.js?v=1.6.1"></script>
+  <script src="static/series.js?v=1.6.1"></script>
+</body>
+</html>
