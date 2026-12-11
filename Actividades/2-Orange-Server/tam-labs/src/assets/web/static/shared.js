@@ -55,6 +55,22 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
+  // Formula blocks: the page ships KaTeX only where the math is explained.
+  function renderMath() {
+    if (!window.katex) return;
+    for (const node of $$("[data-tex]")) {
+      try {
+        window.katex.render(node.dataset.tex, node, {
+          displayMode: node.dataset.display !== "inline",
+          throwOnError: false,
+        });
+      } catch {
+        node.textContent = node.dataset.tex;
+      }
+    }
+  }
+  renderMath();
+
   // Live status: /health is cheap and tells the visitor the server is reachable.
   const live = $("#live");
   const liveText = $("#live-text");
@@ -75,5 +91,5 @@
   ping();
   setInterval(ping, 30000);
 
-  window.TAM = { $, $$, api, fmt, int, debounce, el, svg, cssVar };
+  window.TAM = { $, $$, api, fmt, int, debounce, el, svg, cssVar, renderMath };
 })();

@@ -9,12 +9,11 @@ ejecución, sin Python en el servidor y sin dependencias en el contenedor.
 
 | Ruta | Contenido |
 | --- | --- |
-| `/digitos` | Red densa y convolucional sobre un dígito dibujado o subido, con los 32 filtros y mapas de la primera convolución y los 64 mapas de la segunda. |
-| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU) y un modelo armónico sobre una serie real y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, y compara los modelos por grupo. |
-| `/regresion` | Recta y coseno: ajuste cerrado contra una red 1→12→12→1 entrenada en Go, con curvas de pérdida, split por interpolación o extrapolación y barrido de learning rate. |
-| `/tam/modelos` | Mapa técnico: qué modelo hay en cada pestaña, cómo se entrena, se exporta y se ejecuta; inventario, métricas, memoria y latencia medida en el servidor. |
+| `/digitos` | Red densa y convolucional sobre un dígito dibujado o subido, con los 32 filtros y mapas de la primera convolución, los 64 mapas de la segunda y la matemática de cada red al final. |
+| `/series` | Cuatro arquitecturas (DNN, RNN, LSTM y GRU), ridge y armónico sobre una serie real y una sintética ajustable. Separa la coseno limpia de la observación ruidosa, permite cambiar ventana y horizonte, compara los modelos por grupo y explica capas, neuronas y parámetros de cada uno. |
+| `/regresion` | Recta y coseno: ajuste cerrado contra una red 1→12→12→1 entrenada en Go, con curvas de pérdida, split por interpolación o extrapolación, barrido de learning rate y la derivación de cada modelo. |
 | `/tam/agente` | Agente RAG: carga de PDFs, biblioteca de circuitos, chat con fuentes, Markdown y fórmulas. |
-| `/api/...` | API JSON usada por las cinco vistas. |
+| `/api/...` | API JSON usada por las cuatro vistas. |
 
 ## Los modelos
 
@@ -72,8 +71,8 @@ un arranque lento. El binario actual:
 - corre con `GOMEMLIMIT=96MiB`, lo que mantiene la RSS alrededor de 35 MB incluso
   después de procesar fotos de 12 megapíxeles.
 
-La página de modelos mide la latencia real en la máquina donde corre y la
-muestra; no hay cifras inventadas.
+La portada mide la latencia real en la máquina donde corre y la muestra; no hay
+cifras inventadas.
 
 ## Series de tiempo
 

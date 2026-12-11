@@ -31,8 +31,7 @@ indexada y modelos remotos de OpenCode Go con Ollama local opcional.
 | --- | --- |
 | `/tam/` | Portada: qué corre, cuánto pesa y enlaces a los laboratorios. |
 | `/tam/digitos` | Se dibuja o se sube un dígito; la red densa y la convolucional responden en paralelo, con los 32 filtros y los 32 mapas de activación de la primera convolución. |
-| `/tam/series` | Dos series reales y una sintética con coseno ajustable; DNN, RNN, LSTM, GRU y un modelo armónico de 4 parámetros compiten en cada origen, con modo directo y recursivo (curva de error), ventana arrastrable, banda del 80 % y validación con origen móvil. |
-| `/tam/modelos` | Inventario técnico: parámetros, precisión, latencia real medida en la placa, memoria residente y tamaño del binario. |
+| `/tam/series` | Una serie real (pasajeros) y una sintética con coseno ajustable; DNN, RNN, LSTM, GRU, ridge y armónico compiten en cada origen, con variantes de ventana, modo directo y recursivo (curva de error), banda del 80 % y validación con origen móvil. |
 | `/tam/agente` | Agente RAG: varios PDFs por sesión, biblioteca de circuitos preindexada, chat con fuentes, Markdown y fórmulas. Ollama local opcional y bajo demanda. |
 
 ## Dónde corre
@@ -100,10 +99,11 @@ Detalle en [`rag-service/README.md`](rag-service/README.md).
 | Preprocesado | **37 ms** a 640×640 |
 | Request interactivo completo | **~100 ms** |
 | Foto de 12 MP desde el navegador | **190 ms** (se reduce antes de subir) |
-| Pronóstico sintético (7 modelos) | **27 ms** la primera vez, 6 ms con el backtest cacheado |
+| Pronóstico sintético (6 modelos) | **27 ms** la primera vez, 6 ms con el backtest cacheado |
+| Backtest pasajeros (32 orígenes) | **160 ms** la primera vez, después cacheado |
 | Backtest sintético (116 orígenes) | **~0,96 s** la primera vez, después cacheado |
 | Pronóstico recursivo (400 pasos) | **~0,11 s** en el portátil; en la placa queda pendiente |
-| Armónico | **4 parámetros** · 2,10 °C en temperatura · 0,11 en la sintética |
+| Armónico | **4 parámetros** · 0,11 en la sintética |
 | Memoria del contenedor `tam-labs` | **10–18 MB**, 0 % de CPU en reposo |
 | Imagen `tam-labs` | **15,4 MB** (`scratch`, sin shell) |
 | Binario | **~10 MB** con pesos, series, fuentes, UI y KaTeX embebidos |
@@ -166,8 +166,6 @@ Detalle técnico del port en [`tam-labs/README.md`](tam-labs/README.md).
 
 - Modelos, cuaderno y app original: actividad `1-Mnist` de TAM.
 - MNIST: LeCun et al., 60 000 imágenes de entrenamiento y 10 000 de prueba.
-- Temperaturas: Australian Bureau of Meteorology, distribuidas por
-  `jbrownlee/Datasets`.
 - Pasajeros aéreos: Box & Jenkins (1976), distribuidas por
   `jbrownlee/Datasets`.
 - Tipografía IBM Plex, bajo SIL Open Font License 1.1.
@@ -183,20 +181,21 @@ ese proyecto; lo toma como fuente de los pesos y reproduce su comportamiento.
 
 - El intervalo del 80 % de las series sale de los residuales del backtest, no de
   una calibración bayesiana.
-- En pasajeros la red densa pierde contra el modelo lineal porque la serie tiene
-  tendencia y la red no la extrapola fuera del rango de entrenamiento. La tabla
-  de validación lo muestra sin corregirlo.
+- En pasajeros el ridge gana porque la serie tiene tendencia y la relación entre
+  rezagos y futuro es casi lineal. Entre las redes, la RNN generaliza mejor; la
+  DNN sobreajusta con solo 65 ventanas de entrenamiento.
 - En la sintética el armónico gana porque un coseno puro satisface una recurrencia
-  lineal exacta y el período se le da; el lineal queda cerca y las redes no bajan
-  de 0,34. En temperatura el armónico de 4 parámetros también queda primero: el
-  ciclo anual explica casi todo.
+  lineal exacta y el período se le da; el ridge queda cerca y las redes bajan a
+  0,10–0,15 con la ventana de 64, pero no alcanzan una base que ya conoce la
+  respuesta.
 - El armónico asume el período conocido de la serie y no lo estima. Un período
   mal supuesto rompería el ajuste; la página no permite simular ese error.
 - El modo recursivo acumula error por construcción. No es un fallo del modelo ni
   del servidor: es el experimento que muestra por qué el mejor predictor a un
   paso no es el mejor en bucle. La banda del 80 % solo aplica al modo directo.
-- La ventana no se redimensiona: las redes tienen una entrada de tamaño fijo.
-  Se mueve el origen, no el ancho; cambiarlo exigiría reentrenar cada modelo.
+- La ventana se limita a las variantes entrenadas: 16, 24 y 32 en pasajeros;
+  16, 32 y 64 en la sintética. Cambiar el ancho exige reentrenar; el control se
+  ajusta a la variante más cercana.
 - El clasificador convolucional tarda decenas de milisegundos en la placa; es una
   demostración interactiva, no un servicio de alto tráfico.
 - El agente RAG depende de OpenCode Go: sin internet o sin la API key no hay

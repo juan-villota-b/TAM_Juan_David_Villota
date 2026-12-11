@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Regresión · TAM Labs</title>
   <meta name="description" content="Una recta y un coseno: ajuste cerrado contra una red pequeña, con curvas de pérdida y comparación de learning rates.">
-  <link rel="stylesheet" href="static/app.css?v=1.7.0">
+  <link rel="stylesheet" href="static/app.css?v=1.8.0">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css?v=20261209">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -20,7 +21,6 @@
         <a href="digitos">Dígitos</a>
         <a href="series">Series</a>
         <a href="regresion" aria-current="page">Regresión</a>
-        <a href="modelos">Modelos</a>
         <a href="agente">Agente</a>
       </nav>
       <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
@@ -166,27 +166,88 @@
         </div>
       </section>
 
-      <section class="section">
-        <div class="prose">
-          <h2>Cómo leerlo</h2>
+      <section class="section" id="como-funciona">
+        <div class="section-head">
+          <h2>Cómo funciona cada modelo</h2>
           <p>
-            <strong>Recta.</strong> Dos parámetros alcanzan: pendiente e intercepto. La
-            solución cerrada es exacta; la red tiene 193 parámetros y aproxima. Si el
-            split es por dominio, la red de tanh se aplana fuera del rango de
-            entrenamiento y el ajuste cerrado sigue siendo exacto: ahí está la diferencia
-            entre interpolar y extrapolar.
+            Dos de los tres modelos resuelven una ecuación; el tercero aprende por
+            descenso de gradiente. La comparación muestra cuánto cuesta no conocer la
+            forma de la función.
           </p>
-          <p>
-            <strong>Coseno.</strong> Si la frecuencia se conoce, el armónico resuelve tres
-            coeficientes y queda en el piso de ruido. La red no recibe la frecuencia: tiene
-            que inferirla de los puntos. Con pocas épocas o un learning rate malo, la curva
-            de pérdida lo muestra antes que cualquier tabla.
-          </p>
-          <p>
-            <strong>Learning rate.</strong> El barrido compara 10⁻³, 10⁻² y 10⁻¹ con las
-            mismas épocas. Un LR demasiado alto rebota; uno demasiado bajo avanza poco. Es
-            el hiperparámetro que el cuaderno menciona y que acá se puede ver.
-          </p>
+        </div>
+
+        <div class="model-detail">
+          <article class="model-card">
+            <h3>Recta por mínimos cuadrados <span>2 parámetros</span></h3>
+            <p>
+              <strong>La idea.</strong> Si los datos vienen de una recta, no hace falta
+              buscar a ciegas: se puede despejar la pendiente y el intercepto que minimizan
+              el error cuadrático. La solución es exacta y no tiene épocas ni learning rate.
+            </p>
+            <div class="math" data-tex="\hat{y}(x)=mx+b,\qquad \min_{m,b}\sum_{i=1}^{N}\bigl(y_i-mx_i-b\bigr)^2"></div>
+            <p>Igualar las derivadas a cero lleva a las ecuaciones normales:</p>
+            <div class="math" data-tex="m=\frac{\sum_i (x_i-\bar{x})(y_i-\bar{y})}{\sum_i (x_i-\bar{x})^2},\qquad b=\bar{y}-m\bar{x}"></div>
+            <dl class="model-facts">
+              <div><dt>Parámetros</dt><dd><strong>2</strong>: pendiente e intercepto.</dd></div>
+              <div><dt>Cómputo</dt><dd>Una sola pasada por los datos y una división. No hay entrenamiento iterativo.</dd></div>
+              <div><dt>Ventaja</dt><dd>Es exacta para una recta y extrapola sin aplanarse: la ecuación sigue creciendo fuera del rango visto.</dd></div>
+              <div><dt>Límite</dt><dd>Si la función se curva, el modelo no puede seguirla; el error deja de ser ruido y se vuelve sesgo.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>Armónico con frecuencia conocida <span>3 parámetros</span></h3>
+            <p>
+              <strong>La idea.</strong> Un coseno se puede escribir como combinación de un
+              coseno y un seno. Si la frecuencia <span data-tex="\omega=2\pi f" data-display="inline"></span>
+              se conoce, el modelo es lineal en los tres coeficientes y se resuelve con
+              mínimos cuadrados, igual que la recta.
+            </p>
+            <div class="math" data-tex="\hat{y}(x)=a_0+a_c\cos(\omega x)+a_s\sin(\omega x)"></div>
+            <p>
+              La identidad <span data-tex="A\cos(\omega x+\varphi)=A\cos\varphi\cos(\omega x)-A\sin\varphi\sin(\omega x)" data-display="inline"></span>
+              explica por qué alcanza con dos coeficientes para la forma y uno para el
+              nivel. La frecuencia no se estima: se recibe.
+            </p>
+            <dl class="model-facts">
+              <div><dt>Parámetros</dt><dd><strong>3</strong>: nivel, coeficiente del coseno y coeficiente del seno.</dd></div>
+              <div><dt>Cómputo</dt><dd>Sistema lineal de 3×3 resuelto por mínimos cuadrados. Sin iteraciones.</dd></div>
+              <div><dt>Ventaja</dt><dd>Con la frecuencia correcta y sin ruido, el ajuste es exacto. Es el mejor modelo posible para esa señal.</dd></div>
+              <div><dt>Límite</dt><dd>Si la frecuencia real se aleja de la supuesta, la base no representa la señal y el ajuste se rompe.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>MLP <span>1 → 12 → 12 → 1</span></h3>
+            <p>
+              <strong>La idea.</strong> Dos capas ocultas de 12 neuronas con tangente
+              hiperbólica aprenden una curva flexible. No recibe la frecuencia ni la
+              pendiente: las descubre ajustando sus pesos con descenso de gradiente.
+            </p>
+            <div class="math" data-tex="h_1=\tanh(W_1x+b_1)\in\mathbb{R}^{12},\qquad h_2=\tanh(W_2h_1+b_2)\in\mathbb{R}^{12},\qquad \hat{y}=w_3^\top h_2+b_3"></div>
+            <p>
+              La pérdida es el error cuadrático medio sobre los valores normalizados. Adam
+              actualiza todos los pesos en cada época; el learning rate decide cuánto
+              avanza en cada paso.
+            </p>
+            <div class="math" data-tex="\mathcal{L}=\frac{1}{N}\sum_{i=1}^{N}\bigl(\hat{y}_i-y_i\bigr)^2,\qquad \theta\leftarrow\theta-\eta\,\frac{\hat{m}}{\sqrt{\hat{v}}+\epsilon}"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Entrada de 1, dos capas ocultas de 12 con tanh, salida lineal de 1.</dd></div>
+              <div><dt>Parámetros</dt><dd>1·12 + 12 = 24; 12·12 + 12 = 156; 12·1 + 1 = 13. Total: <strong>193</strong>.</dd></div>
+              <div><dt>Entrenamiento</dt><dd>Adam, batch completo, MSE y valores normalizados. El número de épocas y el LR se controlan arriba.</dd></div>
+              <div><dt>Ventaja</dt><dd>Puede aproximar curvas que no son ni rectas ni cosenos; con suficientes datos y una buena tasa, es un aproximador universal.</dd></div>
+              <div><dt>Límite</dt><dd>Fuera del rango de entrenamiento, tanh se satura y la curva se aplana. Además, el resultado depende de las épocas y del learning rate.</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="note">
+          <strong>Por qué el ajuste cerrado suele ganar.</strong> La recta y el armónico
+          reciben la forma de la función —lineal o periódica— y resuelven sus coeficientes
+          de una vez. La red no recibe nada de eso: tiene que aprender la forma, la escala
+          y la fase desde los puntos. En interpolación puede acercarse mucho; en
+          extrapolación, el ajuste cerrado sigue siendo exacto y la red se aplana. Ese es
+          el contraste que muestran las curvas y la tabla.
         </div>
       </section>
     </div>
@@ -199,7 +260,8 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.7.0"></script>
-  <script src="static/regresion.js?v=1.7.0"></script>
+  <script src="static/vendor/katex/katex.min.js?v=20261209"></script>
+  <script src="static/shared.js?v=1.8.0"></script>
+  <script src="static/regresion.js?v=1.8.0"></script>
 </body>
 </html>

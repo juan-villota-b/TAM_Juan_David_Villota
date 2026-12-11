@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TAM · Laboratorio de modelos</title>
   <meta name="description" content="Dos clasificadores de dígitos y un banco de pruebas de series de tiempo, con inferencia propia en Go.">
-  <link rel="stylesheet" href="static/app.css?v=1.7.0">
+  <link rel="stylesheet" href="static/app.css?v=1.8.0">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -20,7 +20,6 @@
         <a href="digitos">Dígitos</a>
         <a href="series">Series</a>
         <a href="regresion">Regresión</a>
-        <a href="modelos">Modelos</a>
         <a href="agente">Agente</a>
       </nav>
       <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
@@ -70,7 +69,7 @@
             </p>
             <p>
               El servidor no interpreta Python en tiempo de ejecución: es un binario
-              estático. El panel mide su propia latencia y la muestra en la página de modelos.
+              estático. El panel de la portada mide su propia latencia y la memoria residente.
             </p>
           </div>
         </div>
@@ -82,13 +81,6 @@
         </dl>
       </section>
 
-      <section class="section">
-        <div class="section-head">
-          <h2>Los modelos</h2>
-          <p>Dos clasificadores y dos series, cada una con cuatro arquitecturas.</p>
-        </div>
-        <div id="model-brief" class="ledger" aria-live="polite"></div>
-      </section>
     </div>
   </main>
 
@@ -99,7 +91,7 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.7.0"></script>
-  <script src="static/home.js?v=1.7.0"></script>
+  <script src="static/shared.js?v=1.8.0"></script>
+  <script src="static/home.js?v=1.8.0"></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dígitos · TAM Labs</title>
   <meta name="description" content="Clasificación de dígitos escritos a mano con una red densa y una convolucional, en paralelo.">
-  <link rel="stylesheet" href="static/app.css?v=1.7.0">
+  <link rel="stylesheet" href="static/app.css?v=1.8.0">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css?v=20261209">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -20,7 +21,6 @@
         <a href="digitos" aria-current="page">Dígitos</a>
         <a href="series">Series</a>
         <a href="regresion">Regresión</a>
-        <a href="modelos">Modelos</a>
         <a href="agente">Agente</a>
       </nav>
       <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
@@ -126,8 +126,85 @@
         <div class="note note--flush">
           <strong>Cómo se lee.</strong> La barra azul marca la clase ganadora. La confianza es la
           probabilidad de esa clase, no una medida de corrección: un 99 % en un 7 puede estar
-          equivocado si el trazo se parece a un 1. La red densa tiene 51 450 parámetros; la
-          convolucional, 387 466.
+          equivocado si el trazo se parece a un 1.
+        </div>
+      </section>
+
+      <section class="section" id="como-funciona">
+        <div class="section-head">
+          <h2>Cómo funciona cada red</h2>
+          <p>
+            Las dos ven la misma imagen de 28×28, pero una la aplana y la otra la recorre
+            con filtros. La diferencia está en lo que cada arquitectura da por sentado.
+          </p>
+        </div>
+
+        <div class="model-detail">
+          <article class="model-card">
+            <h3>Red densa <span>784 → 64 → 16 → 10</span></h3>
+            <p>
+              <strong>La idea.</strong> Cada píxel es una coordenada. La red aprende dos
+              transformaciones lineales con ReLU y una capa final que reparte probabilidad
+              entre diez dígitos. No sabe que los píxeles vecinos están cerca: para ella la
+              imagen es una lista de 784 números.
+            </p>
+            <div class="math" data-tex="x\in\mathbb{R}^{784},\quad h_1=\operatorname{ReLU}(W_1x+b_1),\quad h_2=\operatorname{ReLU}(W_2h_1+b_2),\quad p=\operatorname{softmax}(W_3h_2+b_3)"></div>
+            <p>
+              ReLU corta los negativos: <span data-tex="\operatorname{ReLU}(z)=\max(0,z)" data-display="inline"></span>.
+              Softmax convierte los diez puntajes en probabilidades que suman uno:
+            </p>
+            <div class="math" data-tex="p_k=\frac{e^{z_k}}{\sum_{j=1}^{10}e^{z_j}}"></div>
+            <p>
+              El entrenamiento minimiza la entropía cruzada, que castiga fuerte cuando la
+              clase correcta recibe poca probabilidad:
+            </p>
+            <div class="math" data-tex="\mathcal{L}=-\frac{1}{N}\sum_{i=1}^{N}\log p_{y_i}(x_i)"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Tres matrices de pesos; dos capas ocultas con ReLU y una salida softmax.</dd></div>
+              <div><dt>Neuronas</dt><dd>784 de entrada, 64 + 16 ocultas, 10 de salida.</dd></div>
+              <div><dt>Parámetros</dt><dd>784·64 + 64 = 50 240; 64·16 + 16 = 1 040; 16·10 + 10 = 170. Total: <strong>51 450</strong>.</dd></div>
+              <div><dt>Entrenamiento</dt><dd>Adam, 30 épocas, lotes de 32 y entropía cruzada. Precisión: <strong>97,13 %</strong>.</dd></div>
+              <div><dt>Límite</dt><dd>Un trazo desplazado es un vector distinto. El recorte a 20×20 y el centrado por masa compensan parte del problema, no todo.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>Convolucional <span>32 y 64 filtros 3×3</span></h3>
+            <p>
+              <strong>La idea.</strong> Un filtro de 3×3 recorre la imagen y responde a un
+              patrón local: un borde, una esquina, un trazo. Los mismos pesos se usan en
+              todas las posiciones, así que lo aprendido en una esquina sirve en la otra.
+              La segunda capa combina esos patrones en otros más complejos.
+            </p>
+            <div class="math" data-tex="a^{(1)}_c(y,x)=\operatorname{ReLU}\Bigl(\sum_{k_y=0}^{2}\sum_{k_x=0}^{2}I(y+k_y,x+k_x)\,K^{(1)}_c(k_y,k_x)+b^{(1)}_c\Bigr)"></div>
+            <p>
+              La convolución es <em>válida</em>: no rellena bordes. Por eso 28×28 baja a
+              26×26 con la primera capa y a 24×24 con la segunda. Hay 32 mapas en la
+              primera y 64 en la segunda; después se aplanan y una capa densa decide.
+            </p>
+            <div class="math" data-tex="28\times28\;\xrightarrow{3\times3,\;32}\;26\times26\times32\;\xrightarrow{3\times3,\;64}\;24\times24\times64\;\xrightarrow{\text{flatten}}\;36\,864\;\xrightarrow{\text{dense}}\;10"></div>
+            <p>
+              La salida también pasa por softmax. La red no tiene pooling en este port:
+              el mapa de 24×24×64 se aplana completo. Esa capa final concentra casi todos
+              los parámetros.
+            </p>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Dos convoluciones 3×3 con ReLU, un <em>flatten</em> y una capa densa de salida.</dd></div>
+              <div><dt>Neuronas</dt><dd>32 mapas de 26×26; 64 mapas de 24×24; 36 864 entradas a la capa densa; 10 salidas.</dd></div>
+              <div><dt>Parámetros</dt><dd>3·3·1·32 + 32 = 320; 3·3·32·64 + 64 = 18 496; 36 864·10 + 10 = 368 650. Total: <strong>387 466</strong>.</dd></div>
+              <div><dt>Entrenamiento</dt><dd>Adam, 30 épocas, lotes de 32 y entropía cruzada. Precisión: <strong>98,70 %</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>La localidad y el peso compartido hacen que un trazo se reconozca igual en cualquier posición. La densa tiene que aprender cada posición por separado.</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="note">
+          <strong>Por qué la convolucional gana.</strong> No es porque tenga menos
+          parámetros —tiene más—, sino porque su primera capa ya sabe mirar vecinos y
+          reutilizar el mismo filtro en toda la imagen. La densa necesita un peso
+          distinto por píxel y por neurona; la convolucional comparte el filtro en todas
+          las posiciones. Paga una capa final grande, pero aprende mejores rasgos con
+          menos ejemplos efectivos.
         </div>
       </section>
     </div>
@@ -140,7 +217,8 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.7.0"></script>
-  <script src="static/digitos.js?v=1.7.0"></script>
+  <script src="static/vendor/katex/katex.min.js?v=20261209"></script>
+  <script src="static/shared.js?v=1.8.0"></script>
+  <script src="static/digitos.js?v=1.8.0"></script>
 </body>
 </html>

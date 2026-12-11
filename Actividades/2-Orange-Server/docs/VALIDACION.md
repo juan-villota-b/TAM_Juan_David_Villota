@@ -93,8 +93,8 @@ de 640×640 y envía ese PNG.
 
 La primera inferencia después de un periodo de inactividad puede tardar ~100 ms
 porque el gobernador de frecuencia baja el reloj; en caliente son 14 ms. La
-página de modelos muestra la latencia del último request real de la convolucional,
-no un benchmark en frío.
+portada muestra la latencia del último request real de la convolucional, no un
+benchmark en frío.
 
 ## Series de tiempo
 

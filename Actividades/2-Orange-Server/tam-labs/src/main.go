@@ -94,7 +94,6 @@ func main() {
 	mux.HandleFunc("GET /digitos", a.page("digitos.html"))
 	mux.HandleFunc("GET /series", a.page("series.html"))
 	mux.HandleFunc("GET /regresion", a.page("regresion.html"))
-	mux.HandleFunc("GET /modelos", a.page("modelos.html"))
 	mux.HandleFunc("GET /agente", a.page("agente.html"))
 	mux.Handle("GET /static/", cacheStatic(http.StripPrefix("/static", http.FileServerFS(a.static))))
 	mux.Handle("/api/agente/", http.StripPrefix("/api/agente", a.rag))

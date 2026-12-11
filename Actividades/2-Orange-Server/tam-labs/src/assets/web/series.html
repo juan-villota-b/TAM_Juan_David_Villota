@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Series de tiempo · TAM Labs</title>
   <meta name="description" content="Ventanas móviles, pronóstico a varios pasos y comparación de modelos sobre una serie real y una sintética.">
-  <link rel="stylesheet" href="static/app.css?v=1.7.0">
+  <link rel="stylesheet" href="static/app.css?v=1.8.0">
+  <link rel="stylesheet" href="static/vendor/katex/katex.min.css?v=20261209">
   <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -20,7 +21,6 @@
         <a href="digitos">Dígitos</a>
         <a href="series" aria-current="page">Series</a>
         <a href="regresion">Regresión</a>
-        <a href="modelos">Modelos</a>
         <a href="agente">Agente</a>
       </nav>
       <span class="live" id="live" data-state="up"><i></i><span id="live-text">en línea</span></span>
@@ -109,8 +109,9 @@
           <p class="muted synth-note">
             La coseno limpia es el objetivo; los puntos son la observación con ruido.
             Las redes tienen variantes preentrenadas para
-            <span id="w-synth">16, 32 y 64</span> puntos; con otra ventana se ocultan y
-            quedan el ridge y el armónico, que se reajustan en cada origen.
+            <span id="w-synth">16, 32 y 64</span> puntos: el control se ajusta a la
+            variante más cercana. Si el horizonte supera el nativo, las redes se ocultan
+            y quedan el ridge y el armónico, que se reajustan en cada origen.
           </p>
         </div>
 
@@ -216,52 +217,204 @@
         </div>
       </section>
 
-      <section class="section split">
+      <section class="section split" id="como-funciona">
         <div class="prose">
-          <h2>Qué hace cada modelo</h2>
+          <h2>Cómo funciona cada modelo</h2>
           <p>
-            <strong>Las cuatro redes</strong> reciben la misma ventana normalizada de
-            observaciones. En modo directo devuelven los siguientes
-            <span id="h-prose">14</span> pasos; en recursivo devuelven uno solo y se
-            realimentan. Se entrenaron una sola vez, fuera del servidor: en la sintética
-            contra la coseno limpia y en pasajeros contra la observación. La evaluación
-            contra la coseno mide cuánto se acercan a la señal y cuánto al ruido. Cada
-            serie tiene variantes de ventana: la sintética usa 16, 32 y 64 puntos;
-            pasajeros usa 16, 24 y 32. El ridge y el armónico se reajustan en cada origen.
+            <strong>El pipeline común.</strong> Las cuatro redes reciben la misma ventana
+            de <span id="w-prose">30</span> observaciones, la normalizan con su propia media
+            y desvío, y devuelven los siguientes <span id="h-prose">14</span> pasos. El
+            ridge y el armónico no usan pesos fijos: se reajustan en cada origen.
           </p>
+          <div class="math" data-tex="\mu=\frac{1}{W}\sum_{t=1}^{W}x_t,\qquad \sigma_x=\sqrt{\frac{1}{W}\sum_{t=1}^{W}(x_t-\mu)^2}"></div>
+          <div class="math" data-tex="\tilde{x}_t=\frac{x_t-\mu}{\sigma_x}"></div>
           <p>
-            <strong>DNN:</strong> dos capas densas de 64 unidades. No tiene memoria de la
-            secuencia: ve la ventana como un vector.
+            La red no devuelve el valor absoluto: devuelve un desplazamiento normalizado
+            <span data-tex="d_k" data-display="inline"></span>. El servidor lo reconstruye
+            con un ancla y el desvío de la ventana:
           </p>
+          <div class="math" data-tex="\hat{y}_{T+k}=a+\sigma_x\,d_k,\qquad a=\begin{cases}x_T,&\text{pasajeros}\\ \mu,&\text{sintética}\end{cases}"></div>
           <p>
-            <strong>RNN, LSTM y GRU:</strong> 32 unidades recurrentes. Leen la ventana paso a
-            paso; LSTM y GRU agregan compuertas para retener o descartar información. La
-            comparación muestra si esa memoria ayuda en esta serie.
-          </p>
-          <p>
-            <strong>Lineal (ridge):</strong> una regresión sobre los <span id="w-prose">30</span> rezagos,
-            reajustada en cada origen con hasta 730 observaciones. Es el modelo que se adapta más rápido.
-          </p>
-          <p>
-            <strong>Armónico (ω fija):</strong> ajusta nivel, tendencia, coseno y seno con el
-            período conocido de la serie —12 meses o el del deslizador—. Son cuatro
-            coeficientes resueltos por mínimos cuadrados en cada origen. Es el experimento de
-            la celda de Fourier del cuaderno: con la base correcta, un coseno no necesita una
-            red profunda. Si el período está mal, el ajuste se rompe.
-          </p>
-          <p>
-            <strong>Referencia de persistencia.</strong> Para calcular MASE y skill se usa
-            una predicción que repite el último valor observado. No se muestra como modelo:
-            es solo la referencia interna de esas dos métricas.
-          </p>
-          <p>
-            <strong>Cómo leer la comparación.</strong> El armónico recibe el período
-            verdadero: es un oráculo, no un modelo que lo descubre. El ridge se reajusta en
-            cada origen con más historia que la ventana. Las redes solo ven la ventana. Por
-            eso la tabla los separa por grupo.
+            En pasajeros el ancla es el último valor observado: la red aprende el cambio
+            respecto de ese nivel. En la sintética el ancla es la media de la ventana: el
+            objetivo es la coseno limpia y así la predicción no persigue el último punto
+            ruidoso. Esa diferencia es la razón de que las dos series no se entrenen igual.
           </p>
         </div>
         <dl class="kv" id="dataset-meta"></dl>
+      </section>
+
+      <section class="section">
+        <div class="model-detail">
+          <article class="model-card">
+            <h3>DNN <span>2 capas × 64 neuronas</span></h3>
+            <p>
+              <strong>La idea.</strong> Aplana la ventana y la trata como un vector. Dos
+              capas densas con ReLU aprenden combinaciones de todos los rezagos; la salida
+              devuelve el horizonte completo de una vez. No tiene memoria de la secuencia,
+              pero sí una conexión directa desde cada punto de la ventana.
+            </p>
+            <div class="math" data-tex="h_1=\operatorname{ReLU}(W_1\tilde{x}+b_1)\in\mathbb{R}^{64},\qquad h_2=\operatorname{ReLU}(W_2h_1+b_2)\in\mathbb{R}^{64},\qquad d=W_3h_2+b_3\in\mathbb{R}^{H}"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Entrada W, dos ocultas de 64 con ReLU, salida H lineal.</dd></div>
+              <div><dt>Parámetros</dt><dd><span data-tex="64W+65H+4\,224" data-display="inline"></span>. En W=64 y H=16 son <strong>9 360</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>Ve todos los rezagos a la vez y puede aprender filtros de fase con 64 pesos por neurona.</dd></div>
+              <div><dt>Límite</dt><dd>No comparte pesos en el tiempo; con pocos datos y muchas entradas tiende a sobreajustar.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>RNN <span>32 unidades</span></h3>
+            <p>
+              <strong>La idea.</strong> Lee la ventana paso a paso y mantiene un estado
+              oculto que resume lo visto. El mismo peso de entrada y la misma matriz
+              recurrente se usan en cada paso; al final, una capa densa convierte el estado
+              en los H pasos del pronóstico.
+            </p>
+            <div class="math" data-tex="h_t=\tanh(w_x x_t+W_h h_{t-1}+b),\qquad h_0=0,\qquad d=W_o h_W+b_o"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Una capa recurrente de 32 unidades y una salida densa de H.</dd></div>
+              <div><dt>Parámetros</dt><dd><span data-tex="33H+1\,088" data-display="inline"></span>. En H=16 son <strong>1 616</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>Comparte pesos en el tiempo y usa el estado como memoria; es útil cuando el orden importa.</dd></div>
+              <div><dt>Límite</dt><dd>El estado comprime toda la ventana y el gradiente se desvanece en secuencias largas.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card is-wide">
+            <h3>LSTM <span>32 unidades, 4 compuertas</span></h3>
+            <p>
+              <strong>La idea.</strong> Agrega un estado de celda que funciona como una
+              cinta transportadora. Tres compuertas deciden qué entra, qué se olvida y qué
+              se muestra; la cuarta transforma la entrada. Así puede retener información
+              durante más pasos que una RNN simple.
+            </p>
+            <div class="math" data-tex="\begin{aligned}i_t&=\sigma(W_i x_t+U_i h_{t-1}+b_i)\\ f_t&=\sigma(W_f x_t+U_f h_{t-1}+b_f)\\ g_t&=\tanh(W_g x_t+U_g h_{t-1}+b_g)\\ o_t&=\sigma(W_o x_t+U_o h_{t-1}+b_o)\\ c_t&=f_t\odot c_{t-1}+i_t\odot g_t\\ h_t&=o_t\odot\tanh(c_t)\end{aligned}"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Una capa LSTM de 32 unidades y una salida densa de H. Aquí <span data-tex="\sigma" data-display="inline"></span> es la sigmoide logística.</dd></div>
+              <div><dt>Parámetros</dt><dd><span data-tex="33H+4\,352" data-display="inline"></span>. En H=16 son <strong>4 880</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>El estado de celda evita que la información desaparezca demasiado rápido; las compuertas se aprenden.</dd></div>
+              <div><dt>Límite</dt><dd>Tiene más parámetros y más operaciones que una RNN; con ventanas cortas o pocos datos puede no justificarse.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card is-wide">
+            <h3>GRU <span>32 unidades, 3 compuertas</span></h3>
+            <p>
+              <strong>La idea.</strong> Es una LSTM simplificada. La compuerta de
+              actualización decide cuánto conservar del estado anterior; la de reset decide
+              cuánto pasado mirar para proponer el nuevo estado. No tiene estado de celda
+              separado.
+            </p>
+            <div class="math" data-tex="\begin{aligned}z_t&=\sigma(W_z x_t+U_z h_{t-1}+b_z)\\ r_t&=\sigma(W_r x_t+U_r h_{t-1}+b_r)\\ \tilde{h}_t&=\tanh\!\bigl(W_h x_t+U_h(r_t\odot h_{t-1})+b_h\bigr)\\ h_t&=z_t\odot h_{t-1}+(1-z_t)\odot\tilde{h}_t\end{aligned}"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Una capa GRU de 32 unidades y una salida densa de H.</dd></div>
+              <div><dt>Parámetros</dt><dd><span data-tex="33H+3\,360" data-display="inline"></span>. En H=16 son <strong>3 888</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>Menos compuertas que LSTM, menos parámetros y un entrenamiento más liviano.</dd></div>
+              <div><dt>Límite</dt><dd>Su memoria también es un estado comprimido; no tiene acceso directo a todos los rezagos.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>Lineal (ridge) <span>regresión multi-paso</span></h3>
+            <p>
+              <strong>La idea.</strong> Aprende una matriz que va de los W rezagos a los H
+              pasos futuros. Se reajusta en cada origen con hasta 730 observaciones, así que
+              usa más historia que la ventana que ven las redes. No tiene capas ocultas.
+            </p>
+            <div class="math" data-tex="\hat{y}_{T+k}=\bar{y}_k+\sum_{j=0}^{W-1}B_{j,k}\,(x_{T-W+1+j}-\bar{x}_j),\qquad B=(X^\top X+\lambda I)^{-1}X^\top Y,\quad \lambda=1"></div>
+            <dl class="model-facts">
+              <div><dt>Capas</dt><dd>Ninguna: es una regresión lineal con salida de H valores.</dd></div>
+              <div><dt>Parámetros</dt><dd><span data-tex="WH+W+H" data-display="inline"></span>. En pasajeros W=24, H=12 son <strong>324</strong>.</dd></div>
+              <div><dt>Ventaja</dt><dd>Se adapta rápido, usa mucha historia y es difícil de vencer cuando la relación es casi lineal.</dd></div>
+              <div><dt>Límite</dt><dd>No captura curvaturas ni interacciones no lineales; si la serie cambia de régimen, el ajuste lineal se queda corto.</dd></div>
+            </dl>
+          </article>
+
+          <article class="model-card">
+            <h3>Armónico (ω fija) <span>4 coeficientes</span></h3>
+            <p>
+              <strong>La idea.</strong> Ajusta nivel, tendencia, coseno y seno con el
+              período conocido de la serie: 12 meses en pasajeros o el del deslizador en la
+              sintética. Son cuatro coeficientes resueltos por mínimos cuadrados en cada
+              origen. Es el experimento de Fourier del cuaderno: con la base correcta, un
+              coseno no necesita una red profunda.
+            </p>
+            <div class="math" data-tex="\hat{y}(t)=a_0+a_1\frac{t-t_0}{n}+a_c\cos(\omega t)+a_s\sin(\omega t),\qquad \omega=\frac{2\pi}{P}"></div>
+            <dl class="model-facts">
+              <div><dt>Parámetros</dt><dd><strong>4</strong>: nivel, tendencia, coseno y seno.</dd></div>
+              <div><dt>Cómputo</dt><dd>Mínimos cuadrados sobre las observaciones hasta el origen; no hay entrenamiento iterativo.</dd></div>
+              <div><dt>Ventaja</dt><dd>Recibe el período verdadero. Con la frecuencia correcta, la señal periódica queda descrita con cuatro números.</dd></div>
+              <div><dt>Límite</dt><dd>Es un oráculo: no descubre el período. Si el período supuesto se aleja del real, el ajuste se rompe.</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="section-head" style="margin-top:34px">
+          <h2>Capas y parámetros por variante</h2>
+          <p>
+            Las redes cambian de tamaño con la ventana W y el horizonte H; la RNN, la LSTM
+            y la GRU no dependen de W porque comparten pesos en el tiempo. En pasajeros
+            H=12; en la sintética, H=16. El ridge depende de ambos; el armónico siempre
+            tiene cuatro coeficientes.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>Capas / neuronas</th>
+                <th>Pasajeros W=16</th>
+                <th>W=24</th>
+                <th>W=32</th>
+                <th>Sintética W=16</th>
+                <th>W=32</th>
+                <th>W=64</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>DNN</td><td>2 × 64</td><td>6 028</td><td>6 540</td><td>7 052</td><td>6 288</td><td>7 312</td><td>9 360</td></tr>
+              <tr><td>RNN</td><td>32</td><td>1 484</td><td>1 484</td><td>1 484</td><td>1 616</td><td>1 616</td><td>1 616</td></tr>
+              <tr><td>LSTM</td><td>32, 4 compuertas</td><td>4 748</td><td>4 748</td><td>4 748</td><td>4 880</td><td>4 880</td><td>4 880</td></tr>
+              <tr><td>GRU</td><td>32, 3 compuertas</td><td>3 756</td><td>3 756</td><td>3 756</td><td>3 888</td><td>3 888</td><td>3 888</td></tr>
+              <tr><td>Ridge</td><td>sin capas ocultas</td><td>220</td><td>324</td><td>428</td><td>288</td><td>560</td><td>1 104</td></tr>
+              <tr><td>Armónico</td><td>4 coeficientes</td><td>4</td><td>4</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <strong>Por qué la DNN le gana a la RNN en la sintética.</strong> En W=64 la DNN
+          ve los 64 rezagos a la vez y tiene 64·64 = 4 096 pesos en la primera capa; la RNN
+          ve un escalar por paso y comprime todo en 32 estados. La diferencia se mide:
+          DNN 0,1145 de MAE frente a 0,1507 de la RNN, y el error por horizonte de la RNN
+          crece más rápido (0,095 → 0,251 frente a 0,057 → 0,111). No es sobreajuste: en el conjunto
+          de validación la DNN también gana (0,201 frente a 0,218). La ventaja aparece con
+          la ventana: en W=16 la RNN es apenas mejor (0,6417 frente a 0,6704); en W=32 la
+          DNN ya gana (0,3299 frente a 0,3528). Más ventana le da a la DNN más entradas
+          directas; la RNN sigue con el mismo cuello de botella de 32 estados.
+        </div>
+
+        <div class="note">
+          <strong>Por qué en pasajeros gana la RNN.</strong> La serie tiene solo 65 ventanas
+          de entrenamiento con W=24. La DNN, con 6 540 parámetros, memoriza: su MAE de
+          entrenamiento es 4,4 y el de prueba 33,2 (7,5 veces). La RNN, con 1 484
+          parámetros, generaliza mejor: 9,35 y 24,70 (2,6 veces). En W=16 casi empatan
+          (34,02 frente a 34,06). No hay una arquitectura mejor en abstracto: hay una
+          arquitectura mejor para la cantidad de datos y para el tipo de señal.
+        </div>
+
+        <div class="note">
+          <strong>Por qué a veces gana lo clásico.</strong> El ridge ve hasta 730
+          observaciones y se reajusta en cada origen; las redes solo ven la ventana y
+          quedan congeladas. En pasajeros la relación entre rezagos y futuro es casi
+          lineal, así que el ridge aprovecha esa historia extra. En la sintética la señal
+          es exactamente un coseno: el armónico, que recibe el período, la describe con
+          cuatro coeficientes. Las redes tienen que descubrir la fase y la frecuencia; por
+          eso su error baja al ensanchar la ventana, pero no alcanza a una base que ya
+          conoce la respuesta. La persistencia (repetir el último valor) no se muestra:
+          queda solo como referencia interna de MASE y skill.
+        </div>
       </section>
     </div>
   </main>
@@ -273,7 +426,8 @@
     </div>
   </footer>
 
-  <script src="static/shared.js?v=1.7.0"></script>
-  <script src="static/series.js?v=1.7.0"></script>
+  <script src="static/vendor/katex/katex.min.js?v=20261209"></script>
+  <script src="static/shared.js?v=1.8.0"></script>
+  <script src="static/series.js?v=1.8.0"></script>
 </body>
 </html>
